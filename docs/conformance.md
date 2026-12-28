@@ -492,6 +492,21 @@ only Standard+Debt has `debt`. Any other name is refused with `UnknownRole`.
 
 ### The vault's full surface
 
+A distribution goes through these states. `Cancelled` and `Reclaimed` are final.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Created: create_distribution or schedule_distributions
+    Created --> Cancelled: unschedule_distributions, before the record date
+    Created --> Funded: deposit
+    Funded --> Open: open_claims, once the snapshot is taken
+    Open --> Open: claim, distribute or distribute_best_effort
+    Open --> Reclaimed: reclaim, after the claim deadline
+    Funded --> Reclaimed: reclaim, after the deadline or if it can never open
+    Cancelled --> [*]
+    Reclaimed --> [*]
+```
+
 `CONTRIBUTING.md`: *"Every public function maps to a numbered spec item, or is
 explicitly documented as a platform-specific addition."* The vault exports **29
 callable entry points**, plus `__constructor`. Only six are spec
@@ -762,6 +777,36 @@ points are listed here rather than under the token. **None of these contracts is
 a spec functionality in itself** — the spec names the *behaviours*, and the
 registry topology is how they are delivered.
 
+The diagram follows an ordinary transfer on Standard or Standard+Debt, with a
+rule engine and a snapshot engine attached. Any refusal reverts the whole
+transaction. A forced transfer skips the token's checks and the rules' check,
+and only notifies the rules (divergence D-8).
+
+```mermaid
+sequenceDiagram
+    actor H as Holder
+    participant T as CMTAT token
+    participant RE as rule-engine
+    participant R as Each rule
+    participant SE as snapshot-engine
+    H->>T: transfer(from, to, amount)
+    T->>T: check active balance, deactivation, pause, address freeze
+    T->>RE: can_transfer
+    loop in registration order, stops at the first refusal
+        RE->>R: can_transfer
+        R-->>RE: true or false
+    end
+    RE-->>T: true or false
+    Note over T: false reverts with TransferRejectedByRuleEngine
+    T->>RE: transferred
+    loop every rule
+        RE->>R: transferred
+    end
+    T->>T: check total balance
+    T->>SE: operate_on_transfer, with the balances before the change
+    T->>T: write the new balances, emit the transfer event
+```
+
 ### `rule_engine` — the registry
 
 | Entry point(s) | Why it exists |
@@ -783,6 +828,32 @@ registry topology is how they are delivered.
 | `can_transfer`, `can_create`, `can_destroy`, `transferred`, `created`, `destroyed` | The `Rule` interface the engine calls. Screens the real participants only: a mint checks the recipient, a burn the sender |
 
 ### `rule_conditional_transfer` — items 21-22 (D-37)
+
+A request is approved or rejected once. An approval adds one to a counter kept
+for the same token, sender, recipient and amount, and each such transfer uses
+one approval.
+
+```mermaid
+sequenceDiagram
+    actor H as Holder
+    actor O as Issuer's operator
+    participant R as rule-conditional-transfer
+    participant T as CMTAT token
+    H->>R: request_transfer(token, from, to, amount)
+    R-->>H: request id, status Pending
+    alt approved
+        O->>R: approve_request(id)
+        R->>R: status Approved, approval count + 1
+        H->>T: transfer(from, to, amount)
+        T->>R: can_transfer, through the rule engine
+        R-->>T: true, since the count is above 0
+        T->>R: transferred, through the rule engine
+        R->>R: approval count - 1
+    else rejected
+        O->>R: reject_request(id)
+        R->>R: status Rejected, count unchanged
+    end
+```
 
 | Entry point(s) | Why it exists |
 | --- | --- |

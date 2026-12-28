@@ -130,6 +130,43 @@ data fields.
 Some functions with the same signature behave differently: `docs/trex-compatibility.md`
 lists those and why.
 
+## Architecture
+
+The token works alone. Every other contract is optional, and the issuer deploys
+and attaches each one separately. The arrows show the main calls.
+
+```mermaid
+flowchart TB
+    U["Holders, issuer and role holders"] --> T["CMTAT token<br/>Light, Standard or Standard+Debt"]
+    T -->|"balances before each change"| SE["snapshot-engine"]
+    T -->|"check, then notify<br/>(not on Light)"| RE["rule-engine"]
+    T -->|"documents<br/>(not on Light)"| DR["document-registry"]
+    T -->|"role checks,<br/>if a provider is attached"| PA["p55-adapter"]
+    RE --> RW["rule-whitelist"]
+    RE --> RC["rule-conditional-transfer"]
+    PA --> P55["permission55"]
+    U -->|"claims, distributions"| V["distribution-vault"]
+    V -->|"balances at the record date"| SE
+    V -->|"pays holders"| ST["settlement token"]
+```
+
+`docs/equivalency-assessment.md` has the full version, with the actors of each
+contract. `docs/conformance.md` shows how a transfer goes through these
+contracts.
+
+Soroban contracts have no inheritance. The three token variants are built from
+one core library, `cmtat-token`, by enabling Cargo features. Each variant has
+everything the one before it has, plus what its feature adds:
+
+```mermaid
+flowchart LR
+    L["Light<br/>SEP-41, mint and burn, pause,<br/>deactivation, address freeze, roles,<br/>token_id, terms, snapshot hook"]
+    S["Standard<br/>adds rule engine, documents,<br/>metadata, partial freeze,<br/>forced transfer, recovery"]
+    D["Standard+Debt<br/>adds debt information<br/>and credit events"]
+    L -->|"feature standard"| S
+    S -->|"feature debt"| D
+```
+
 ## Layout
 
 ```

@@ -697,6 +697,20 @@ token.set_document_registry(caller, r)  optional         ✘       ✔       ✔
 token.set_snapshot_engine(caller, snap) ← fails OPEN      ✔       ✔       ✔
 ```
 
+The same calls as a diagram, with the registration of the rule itself. Each arrow
+goes from the contract that stores the link to the contract it names:
+
+```mermaid
+flowchart LR
+    T["CMTAT token"] -->|"set_rule_engine"| E["rule engine"]
+    E -->|"bind_token"| T
+    E -->|"add_rule"| R["each rule"]
+    R -->|"bind_executor<br/>if missing: every transfer fails"| E
+    T -->|"set_snapshot_engine<br/>if missing: nothing is recorded"| S["snapshot engine"]
+    S -->|"set in its constructor"| T
+    T -->|"set_document_registry<br/>optional"| D["document registry"]
+```
+
 ⚠ **On Light, two of these do not exist.** `set_rule_engine` and
 `set_document_registry` are absent from `cmtat_token_light.wasm`. An operator
 running Light cannot make them and does not need to — the rule engine and the
@@ -812,6 +826,15 @@ itself refuses. So the sequence is:
 ```
 pause()                →  transfers stop, reversibly
 deactivate_contract()  →  permanent; unpause() now reverts forever
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> Active
+    Active --> Paused: pause
+    Paused --> Active: unpause
+    Paused --> Deactivated: deactivate_contract
+    note right of Deactivated: Final. unpause, upgrade, mint, burn and transfer are refused. Forced operations still work
 ```
 
 Whether `pause` also stops **mint and burn** is an issuer choice fixed at

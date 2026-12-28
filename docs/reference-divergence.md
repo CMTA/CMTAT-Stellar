@@ -565,6 +565,32 @@ a monotonic `covers_up_to_time` reproduce `findUpperBound` semantics.
 **Additions beyond the reference:** the requirement that zero balances be
 recorded.
 
+The balance at a snapshot is recorded by the first balance change after it, and
+read back later. The recorded history is complete only if the engine stays attached
+to the token throughout:
+
+```mermaid
+sequenceDiagram
+    actor S as Snapshooter
+    participant T as CMTAT token
+    participant E as snapshot-engine
+    actor A as Anyone
+    S->>E: schedule_snapshot(time)
+    Note over T,E: the scheduled time passes, nothing runs on-chain
+    T->>E: operate_on_transfer, with the balances before the change
+    E->>E: first change of this account since the snapshot: store its balance
+    T->>T: write the new balances
+    T->>E: operate_on_transfer, for a later change
+    E->>E: already recorded for this snapshot, nothing stored
+    A->>E: snapshot_balance_of(time, holder)
+    alt an entry covers this time
+        E-->>A: recorded balance
+    else no entry, so the balance has not changed since
+        E->>T: read the current balance
+        E-->>A: current balance
+    end
+```
+
 ⚠ **There is no hint read path.** Every read is the binary search, so there is
 no caller-supplied hint to check.
 
@@ -713,6 +739,21 @@ The model is the reference's. What differs:
 - **The admin handover is two-step with an expiry** (`transfer_admin_role`,
   `accept_admin_transfer`), where the reference's `DEFAULT_ADMIN_ROLE` is granted
   and revoked like any role.
+
+A role check is resolved in this order:
+
+```mermaid
+flowchart LR
+    A["The caller signs the call<br/>(require_auth)"] --> P{"Role provider attached?"}
+    P -->|"no"| O{"Caller is the admin?"}
+    O -->|"yes"| OK["Allowed"]
+    O -->|"no"| G{"Role granted on the token?"}
+    G -->|"yes"| OK
+    G -->|"no"| KO["Refused"]
+    P -->|"yes"| Q{"Provider gives the caller<br/>the role, or ADMIN?"}
+    Q -->|"yes"| OK
+    Q -->|"no"| KO
+```
 
 Item 26 is satisfied in **both** configurations; items 24 and 25 by the token's
 own interface with no provider, and by the deployment with one.
