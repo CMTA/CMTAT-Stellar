@@ -1,7 +1,8 @@
 # Roles and operations
 
 This file is for issuers and operators. It lists which role can call which
-function. The reasons behind the design are in `docs/reference-divergence.md`,
+function, and which operations work when the token is paused, deactivated or an
+address is frozen. The reasons behind the design are in `docs/reference-divergence.md`,
 whose entry D-11 (role providers) has a diagram of a role check.
 
 ## Roles of the token
@@ -83,3 +84,36 @@ The token passes the caller on to the document registry, so an account that
 manages documents needs the `document` role on the token and `DOCUMENT` on the
 registry. A `DOCUMENT` holder can also write to the registry directly, without
 the token's event.
+
+## Operations by state of the token
+
+✔ the operation works · ✘ it is refused · **Choice**: the issuer decides at
+deployment, with `pause_affects_mint` or `pause_affects_burn`.
+
+The caller still needs the role listed above. "Frozen address" means the sender,
+the recipient or the holder whose tokens are burned.
+
+| Operation | Paused | Deactivated | Frozen address | Takes partially frozen tokens | Transfer rules |
+| --- | --- | --- | --- | --- | --- |
+| `transfer`, `transfer_from`, `batch_transfer` | ✘ | ✘ | ✘ | ✘ | Checked |
+| `approve`, above zero | ✘ | ✘ | ✘ | Not applicable | Not checked |
+| `approve`, to zero | ✔ | ✔ | ✔ | Not applicable | Not checked |
+| `mint`, `batch_mint` | Choice | ✘ | ✘ | Not applicable | Checked |
+| `issuer_burn`, `batch_burn` | Choice | ✘ | ✘ | ✘ | Checked |
+| `burn`, `burn_from` | ✘ | ✘ | ✘ | ✘ | Checked |
+| `forced_transfer`, `batch_forced_transfer`, `recover_balance` | ✔ | ✔ | ✔ | ✔ | Informed only |
+| `forced_burn` | ✔ | ✔ | ✔, required on Light | ✔ | Informed only |
+| Freeze and unfreeze, of an address or of tokens | ✔ | ✔ | ✔ | Not applicable | Not checked |
+| `upgrade` | ✔ | ✘ | Not applicable | Not applicable | Not checked |
+
+- `burn_and_mint` follows the rows of `issuer_burn` and `mint` together.
+- `transfer_from` and `approve` are also refused when the spender is frozen.
+  `burn_from` checks only the holder.
+- Partial freeze and transfer rules exist on Standard and Standard+Debt only.
+- "Informed only" means that the rules are told about the operation, but cannot
+  refuse it.
+- Deactivation requires a prior pause and is final: `unpause` is then refused.
+
+The pause of the distribution vault is separate from the token's. It stops
+`claim`, `distribute`, `distribute_best_effort`, `reclaim`, `open_claims` and
+`set_claim_deadline`, and nothing on the token.
