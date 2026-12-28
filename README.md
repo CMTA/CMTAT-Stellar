@@ -12,6 +12,31 @@ else is recorded, with its reason.
 
 > **Note:** This project has not undergone an audit and is provided as-is without any warranties.
 
+## What is CMTAT-Stellar?
+
+CMTAT-Stellar is a token contract for regulated financial instruments, with
+optional contracts beside it. It follows SEP-41, the Stellar token interface, so
+wallets and applications can use it like any other Stellar token. It adds these
+features. "Standard+" means the Standard and Standard+Debt variants.
+
+| Feature | Purpose | Available in |
+| --- | --- | --- |
+| Mint and burn | The issuer creates and cancels tokens, one by one or in batches | All variants |
+| Pause | Stop all transfers, for example during a corporate action | All variants |
+| Deactivation | Stop the token for good | All variants |
+| Address freeze | Stop one address from sending and receiving | All variants |
+| Partial freeze | Block part of a holder's balance | Standard+ |
+| Forced burn | Cancel a holder's tokens without their consent. On Light, only from a frozen address | All variants |
+| Forced transfer and recovery | Move a holder's tokens without their consent, for example after a court order or a lost key | Standard+ |
+| Transfer rules | Restrict transfers to a whitelist, or require the issuer's approval | Standard+, with `rule-engine` |
+| Token information | Security identifier and terms. Standard+ adds free-text information and metadata | All variants |
+| Documents | Attach legal documents to the token (ERC-1643) | Standard+, with `document-registry` |
+| Debt information | Bond terms and credit events | Standard+Debt |
+| Snapshots | Record balances at a chosen date | All variants, with `snapshot-engine` |
+| Income distribution | Pay dividends or coupons from a snapshot | All variants, with `snapshot-engine` and `distribution-vault` |
+| Roles | Give each operation to a different address | All variants; `p55-adapter` connects an external role provider |
+| Upgrade | Replace the contract code and keep the address and the balances | All variants, until deactivation |
+
 ## Status
 
 **Feature-complete against the specification, pending CMTA review.**
