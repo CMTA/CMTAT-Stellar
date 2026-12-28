@@ -14,3 +14,6 @@ test_snapshots/
 ._*
 
 # Cargo.lock IS committed — see rust-toolchain.toml. Do not add it here.
+
+# Local working notes and scratch files
+/draft/
