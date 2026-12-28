@@ -37,6 +37,25 @@ features. "Standard+" means the Standard and Standard+Debt variants.
 | Roles | Give each operation to a different address | All variants; `p55-adapter` connects an external role provider |
 | Upgrade | Replace the contract code and keep the address and the balances | All variants, until deactivation |
 
+## Choosing a variant
+
+These are suggestions, adapted from the
+[CMTAT documentation](https://github.com/CMTA/CMTAT/blob/master/doc/README.md).
+CMTA has not reviewed them for Stellar.
+
+| Instrument or need | Variant | Contracts to add |
+| --- | --- | --- |
+| Shares | Standard | `snapshot-engine` and `distribution-vault` to pay dividends |
+| Bonds and other debt | Standard+Debt | `snapshot-engine` and `distribution-vault` to pay interest |
+| Stablecoins | Light | None |
+| Transfers between approved holders only | Standard or Standard+Debt | `rule-engine` and `rule-whitelist` |
+| Transfers approved one by one by the issuer | Standard or Standard+Debt | `rule-engine` and `rule-conditional-transfer` |
+
+If in doubt between two variants, a token can be upgraded later from Light to
+Standard, and from Standard to Standard+Debt. Going the other way disables
+features that may be in use. Read `docs/runbook.md`, section 2b on swapping
+variants, before either.
+
 ## Status
 
 **Feature-complete against the specification, pending CMTA review.**
