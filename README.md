@@ -320,6 +320,29 @@ Known risks, trust assumptions and what has been checked are in
 `docs/security-notes.md`. To report a vulnerability, see
 [SECURITY.md](SECURITY.md).
 
+## Related projects
+
+CMTAT is a framework for several blockchains. The Solidity projects below are
+the reference for this repository, and `docs/reference-checkouts.md` gives the
+commit each one is read at.
+
+| Project | What it is |
+| --- | --- |
+| [CMTAT](https://github.com/CMTA/CMTAT) | The Solidity reference implementation |
+| [RuleEngine](https://github.com/CMTA/RuleEngine) and [Rules](https://github.com/CMTA/Rules) | Transfer restrictions; `rule-engine`, `rule-whitelist` and `rule-conditional-transfer` here |
+| [SnapshotEngine](https://github.com/CMTA/SnapshotEngine) | Balance snapshots; `snapshot-engine` here |
+| [IncomeVault](https://github.com/CMTA/IncomeVault) | Income distribution; `distribution-vault` here |
+| [CMTAT-equivalency-assessment](https://github.com/CMTA/CMTAT-equivalency-assessment) | The assessment template that `docs/equivalency-assessment.md` fills in |
+
+CMTA also hosts versions of CMTAT for other platforms:
+
+- **Solana:** [CMTAT-Solana](https://github.com/CMTA/CMTAT-Solana)
+- **Tezos:** [CMTAT-Tezos-FA2](https://github.com/CMTA/CMTAT-Tezos-FA2) in
+  SmartPy, and [CMTAT-Ligo](https://github.com/CMTA/CMTAT-Ligo) in LIGO
+- **Aztec:** [private-CMTAT-aztec](https://github.com/CMTA/private-CMTAT-aztec)
+- **Zama:** [CMTAT-Confidential](https://github.com/CMTA/CMTAT-Confidential)
+- **Canton:** [CMTAT-Canton](https://github.com/CMTA/CMTAT-Canton)
+
 ## Authors
 
 Written by tokenforge GmbH:
