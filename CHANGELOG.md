@@ -16,7 +16,7 @@ See [https://semver.org](https://semver.org)
 
 ## Type of changes
 
-- `Summary`: main new features/change with a description (keep it short) (not a changelog tag)
+- `Summary`: short description of the main changes. It is not a changelog tag.
 - `Added` for new features.
 - `Changed` for changes in existing functionality.
 - `Deprecated` for soon-to-be removed features.
@@ -39,7 +39,8 @@ Custom changelog tag:
 
 - Code: update `CONTRACT_VERSION` in `contracts/cmtat-token/src/storage.rs`, and with it:
   - `version` in the `Cargo.toml` of each crate under `contracts/` and `crates/`, and `Cargo.lock`
-  - `version` in `tools/cli/package.json` and `tools/cli/package-lock.json`, and `.version(…)` in `tools/cli/src/index.ts`
+  - the CLI version in `tools/cli/package.json` and `tools/cli/package-lock.json`
+  - the version printed by the CLI, in `tools/cli/src/index.ts`
   - the implementation version quoted in `docs/equivalency-assessment.md`
 - Do not change `STORAGE_VERSION`: it labels the storage layout, not the release
 - Run the formatter, the linter, the tests and the register checks, all wrapped by one script

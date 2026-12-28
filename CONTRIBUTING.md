@@ -158,9 +158,9 @@ Three layers answer three questions:
 - **The change history is in [`CHANGELOG.md`](CHANGELOG.md).** Record every
   notable change there, under the version marked `Unreleased`.
 - **All other documentation describes the current state.** No change history, no
-  issue numbers, no commit hashes of this repository. When you correct a statement or
-  a figure, search for every other place that makes it: a partial fix leaves two
-  versions standing.
+  issue numbers, no commit hashes of this repository. When you correct a
+  statement or a figure, search for every other place that makes it: a partial
+  fix leaves two versions standing.
 - **Formatting and lints** follow `cargo fmt` and `cargo clippy -- -D warnings`,
   both run by `check.sh`.
 
