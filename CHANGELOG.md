@@ -91,6 +91,7 @@ First version of CMTAT for Stellar / Soroban, written in Rust against the CMTAT 
 - List of related CMTA projects and of the CMTAT versions for other platforms, in the README
 - Feature overview in the README, with the variants that have each feature
 - Table in the README to choose a variant by type of instrument
+- Tables of the roles and the functions each one can call, for the token and the other contracts, in [docs/roles-and-operations.md](./docs/roles-and-operations.md)
 - Contribution rules in [CONTRIBUTING.md](./CONTRIBUTING.md), and a guide for coding agents in `CLAUDE.md` and `AGENTS.md` (identical files)
 
 ### Testing
