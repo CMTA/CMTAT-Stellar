@@ -242,13 +242,17 @@ An assessor should start with `docs/conformance.md`, and an operator with
 | --- | --- |
 | `CONTRIBUTING.md` | The authorities, the hard constraints, and how to build, test and contribute |
 | `docs/conformance.md` | Spec item → equivalency ID → tests → status |
+| `docs/equivalency-assessment.md` | CMTA's equivalency assessment template, filled in for this implementation |
 | `docs/reference-divergence.md` | Every deliberate difference from CMTAT Solidity |
 | `docs/open-questions.md` | Readings of the spec and criteria that only CMTA can confirm |
 | `docs/trex-compatibility.md` | How far the token matches OpenZeppelin's RWA token, which T-REX tooling is written against: signatures measured from the wasm, roles and behaviour read from both sources |
 | `docs/security-notes.md` | Accepted risks, trust assumptions and residuals — the STRIDE input |
 | `docs/reference-tests.md` | The port of CMTA's own test suite, file by file |
 | `docs/reference-checkouts.md` | The repositories this one cites, and the commit each is cited at |
+| `docs/roles-and-operations.md` | Which role can call which function, and which operations work in each state of the token |
+| `docs/abi/` | The exported interface of each contract, generated from the wasm |
 | `docs/runbook.md` | For whoever operates a deployed token — the jobs with no on-chain enforcement |
+| `CHANGELOG.md` | What changed in each version, and the release checklist |
 
 ## Building and testing
 
