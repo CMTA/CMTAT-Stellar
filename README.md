@@ -10,6 +10,8 @@ implementation is the accepted interpretation of it, so we rebuild that
 interpretation here rather than re-deriving one. Every place we do something
 else is recorded, with its reason.
 
+> **Note:** This project has not undergone an audit and is provided as-is without any warranties.
+
 ## Status
 
 **Feature-complete against the specification, pending CMTA review.**
@@ -310,6 +312,14 @@ different source.
 Conformance tests are written from the spec before the implementation. A failure
 means the code is wrong, and the test is not adapted to it.
 
+## Security
+
+> **Note:** This project has not undergone an audit and is provided as-is without any warranties.
+
+Known risks, trust assumptions and what has been checked are in
+`docs/security-notes.md`. To report a vulnerability, see
+[SECURITY.md](SECURITY.md).
+
 ## Authors
 
 Written by tokenforge GmbH:
@@ -325,5 +335,4 @@ Copyright 2026 tokenforge GmbH.
 MPL-2.0, matching the other CMTAT implementations. Code adapted from elsewhere
 carries an attribution header naming its source and licence.
 OpenZeppelin's notice for the code adapted from it is in
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). To report a vulnerability, see
-[SECURITY.md](SECURITY.md).
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
