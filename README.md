@@ -94,12 +94,30 @@ T-REX column, judged by its library and noting where its example token differs.
 ERC-7551 is an interface standard, not an implementation, so its column says
 what the standard asks for.
 
-✔ supported · ✘ not supported · Partial: supported within the limits stated · **Standard+** = the Standard and
-Standard+Debt variants, not Light; **Standard+Debt** = that variant only; unmarked = all three · for ERC-7551: **required** (MUST),
-**recommended** (SHOULD), **not covered**. A ✔ that names a contract (rule
-engine, `rule-whitelist`, `rule-conditional-transfer`, document registry,
-snapshot engine, distribution vault, `p55-adapter`) means that contract is deployed beside the token and
-maintained with it; `permission55` is deployed beside it but maintained in
+**How to read the table**
+
+| Mark | Meaning |
+| --- | --- |
+| ✔ | Supported |
+| ✘ | Not supported |
+| Partial | Supported within the limits stated |
+| Standard+ | In the Standard and Standard+Debt variants, not in Light |
+| Standard+Debt | In that variant only |
+| No variant named | In all three variants |
+
+In the ERC-7551 column, **required** means that the standard says MUST,
+**recommended** that it says SHOULD, and **not covered** that it says nothing.
+
+Some features come from a separate contract, deployed beside the token. When a ✔
+names one of these, it is maintained in this repository:
+
+- the rule engine, with `rule-whitelist` and `rule-conditional-transfer`
+- the document registry
+- the snapshot engine
+- the distribution vault
+- `p55-adapter`
+
+`permission55` is also deployed beside the token, but is maintained in
 [its own repository](https://github.com/tokenforge/permission55-stellar).
 
 | | CMTAT-Stellar | T-REX on Stellar | ERC-7551 |
