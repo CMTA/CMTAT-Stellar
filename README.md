@@ -14,15 +14,14 @@ else is recorded, with its reason.
 
 **Feature-complete against the specification, pending CMTA review.**
 
-- **41 of 42 spec items covered by the Standard+Debt variant**, several of
-  them, item 28 among them, on readings open with CMTA
-  (`docs/conformance.md`'s readings table), plus item 9 covered with two
-  readings not yet chosen. The ambiguity is in the spec sentences, not in the
-  code, and all are escalated to CMTA (`docs/open-questions.md`). Standard covers 37 and Light 30, on the
-  same basis; the items they lack are the ones the reference's
-  own Light and Standard lack.
-  `docs/conformance.md` is the register, names the variant per item, and is what
-  an assessor should read.
+- **41 of 42 spec items covered by the Standard+Debt variant**, several of them,
+  item 28 among them, on readings open with CMTA (`docs/conformance.md`'s
+  readings table), plus item 9 covered with two readings not yet chosen. The
+  ambiguity is in the spec sentences, not in the code, and all are escalated to
+  CMTA (`docs/open-questions.md`). Standard covers 37 and Light 30, on the same
+  basis; the items they lack are the ones the reference's own Light and Standard
+  lack. `docs/conformance.md` is the register, names the variant per item, and
+  is what an assessor should read.
 - **Ten deployables**, all within Soroban's 131,072-byte contract limit — the
   token ships as three deployment variants, following the reference's own set.
 - **All tests pass, none fail.** Every skipped test carries its reason in its
@@ -287,11 +286,10 @@ tree or do not describe it.
 enforcement there is: nothing on a server will catch a skipped gate. Untested
 CI that looks like a gate is worse than none.
 
-If CI is added, have it call `./scripts/check.sh` rather than restate the
-steps, so that no gate exists in one place and not the other. The build itself
-and three further gates need the
-`stellar` CLI on `PATH`, at the pinned version (`scripts/stellar-cli-pin.sh`),
-which no Rust image carries.
+If CI is added, have it call `./scripts/check.sh` rather than restate the steps,
+so that no gate exists in one place and not the other. The build itself and
+three further gates need the `stellar` CLI on `PATH`, at the pinned version
+(`scripts/stellar-cli-pin.sh`), which no Rust image carries.
 
 Requires the pinned toolchain in `rust-toolchain.toml` and the pinned stellar-cli
 (`scripts/stellar-cli-pin.sh`); `Cargo.lock` is committed. All three are
