@@ -7,8 +7,8 @@ The goal is a contract suite that satisfies the **CMTAT Framework Functional
 Specifications (June 2026)** on Soroban, and that CMTA can accept as the Stellar
 implementation. The specification is the standard; CMTAT's Solidity
 implementation is the accepted interpretation of it, so we rebuild that
-interpretation here rather than re-deriving one — and every place we do
-something else is recorded, with its reason.
+interpretation here rather than re-deriving one. Every place we do something
+else is recorded, with its reason.
 
 ## Status
 
@@ -17,8 +17,8 @@ something else is recorded, with its reason.
 - **41 of 42 spec items covered by the Standard+Debt variant**, several of
   them, item 28 among them, on readings open with CMTA
   (`docs/conformance.md`'s readings table), plus item 9 covered with two
-  readings not yet chosen — the spec sentences are ambiguous, not the code,
-  and all are escalated to CMTA (`docs/open-questions.md`). Standard covers 37 and Light 30, on the
+  readings not yet chosen. The ambiguity is in the spec sentences, not in the
+  code, and all are escalated to CMTA (`docs/open-questions.md`). Standard covers 37 and Light 30, on the
   same basis; the items they lack are the ones the reference's
   own Light and Standard lack.
   `docs/conformance.md` is the register, names the variant per item, and is what
@@ -37,7 +37,7 @@ something else is recorded, with its reason.
   tracks it file by file.
 
 Run `./scripts/check.sh` for
-the current numbers rather than trusting the ones above — registers drift, which
+the current numbers rather than trusting the ones above. Registers drift, which
 is why seven of that script's gates check registers rather than code.
 
 ## Compared with T-REX and ERC-7551
@@ -103,12 +103,18 @@ maintained with it; `permission55` is deployed beside it but maintained in
 | Security audit | ✘ none. Known risks are in `docs/security-notes.md` | the RWA module at the release candidates audited for v0.5.0 (audit and re-audit), and parts of it for v0.6.0 and v0.7.0. v0.8.0 ships a **diff audit** of two ranges ending at snapshots dated 2026-09-18; in the RWA module its scope lists the token (`rwa/mod.rs`, `rwa/storage.rs`, including the new batch functions), identity verification with its claim-topics registry and registry storage, the `doc_manager` extension and the `max_balance` module's storage. The RWA token's changes after the snapshots are the report's own fixes, reviewed at the pull-request level; the compliance modules' error renumbering (#928) and the other six modules are outside it. Its base (`fbfde38`, 2026-08-14) is not covered by any published report: the 31 RWA commits since the v0.7.0 audit's target, including the compliance-module restructure and v0.8.0-rc.3, are unaudited as far as the published reports show | — |
 
 **ERC-7551 conformance cannot be claimed.** Light has no partial freeze,
-forced transfer, `terms_hash` or metadata. Standard and Standard+Debt carry ERC-7551's
-functions under Soroban names, but not its `data` parameters, its event shapes
-(operator and `data` fields; `Terms(hash, uri)`), a JSON metadata object, a `bool` from forced transfer,
-or the terms gate on unpause. Its two-argument `setTerms(hash, uri)` is
-`set_terms_document`, which only updates terms already set; the first terms go
-through `set_terms`, which also takes a name.
+forced transfer, `terms_hash` or metadata. Standard and Standard+Debt carry
+ERC-7551's functions under Soroban names, but not:
+
+- its `data` parameters;
+- its event formats: the operator and `data` fields, and `Terms(hash, uri)`;
+- a JSON metadata object;
+- a `bool` returned by forced transfer;
+- the terms gate on unpause.
+
+Its two-argument `setTerms(hash, uri)` is `set_terms_document`, which only
+updates terms already set. The first terms go through `set_terms`, which also
+takes a name.
 
 **Upkeep on Stellar.** Contract code archives 120 days after it was last
 extended. No call in these contracts extends it, so the operator runs `cmtat-cli refresh`
@@ -116,7 +122,7 @@ monthly (`docs/runbook.md` §1). Once archived, every call to the
 contract fails until someone restores the code (SN-23).
 
 **Against OpenZeppelin's interface.** Where it shares a function or event with
-OpenZeppelin's RWA token, this token takes its shape, except for SEP-41's own
+OpenZeppelin's RWA token, this token uses the same form, except for SEP-41's own
 functions and the constructor, which carries CMTAT's attributes. The
 Standard variants match 41 of its 48 functions on the wire, 38 with argument
 names too, and 17 of its 19 events by topic: 12 identical, and 5 with extra
@@ -147,13 +153,16 @@ scripts/                             the gates, which check.sh runs, and oz-rwa-
 
 ## Documentation
 
+An assessor should start with `docs/conformance.md`, and an operator with
+`docs/runbook.md`.
+
 | File | What it holds |
 | --- | --- |
 | `CONTRIBUTING.md` | The authorities, the hard constraints, and how to build, test and contribute |
 | `docs/conformance.md` | Spec item → equivalency ID → tests → status |
 | `docs/reference-divergence.md` | Every deliberate difference from CMTAT Solidity |
 | `docs/open-questions.md` | Readings of the spec and criteria that only CMTA can confirm |
-| `docs/trex-compatibility.md` | How far the token matches OpenZeppelin's RWA token, the shape T-REX tooling expects: signatures measured from the wasm, roles and behaviour read from both sources |
+| `docs/trex-compatibility.md` | How far the token matches OpenZeppelin's RWA token, which T-REX tooling is written against: signatures measured from the wasm, roles and behaviour read from both sources |
 | `docs/security-notes.md` | Accepted risks, trust assumptions and residuals — the STRIDE input |
 | `docs/reference-tests.md` | The port of CMTA's own test suite, file by file |
 | `docs/reference-checkouts.md` | The repositories this one cites, and the commit each is cited at |
@@ -206,16 +215,25 @@ cd tools/cli && npx tsc --noEmit
 unifies Cargo features and therefore always resolves the token to Standard+Debt,
 so Light and Standard are untested and unlinted by it.
 
-**`build-wasm.sh` runs before every check that reads the wasm, and that position is load-bearing.** Four of the
-checks after it read the built artifacts directly — `surface-status`,
-`variant-abi-status`, `cli-struct-status` and `run-record-status` — and so do
-`cargo test`, `coverage-status.sh` and **`cargo clippy --all-targets`**, all of
-which compile the tests that `include_bytes!` the built wasm:
-`tests/variant_wasm.rs` (each variant), `tests/executable_ref.rs` (Light and
-Standard), `tests/scaffold.rs` (Light, as the `upgrade` target),
-`tests/wasm_fit_probe.rs` (the token, engines, rule and vault),
-`distribution-vault/tests/wasm_fit.rs` (the token, engine and vault) and
-`snapshot-engine/tests/wasm_fit.rs` (the token and engine).
+**`build-wasm.sh` must run before every check that reads the wasm.** Those checks
+are:
+
+- four scripts that read the built artifacts directly: `surface-status`,
+  `variant-abi-status`, `cli-struct-status` and `run-record-status`;
+- `cargo test`, `coverage-status.sh` and **`cargo clippy --all-targets`**, which
+  compile the tests that `include_bytes!` the built wasm.
+
+The tests that include the wasm are:
+
+| Test file | Wasm it includes |
+| --- | --- |
+| `tests/variant_wasm.rs` | each variant |
+| `tests/executable_ref.rs` | Light and Standard |
+| `tests/scaffold.rs` | Light, as the `upgrade` target |
+| `tests/wasm_fit_probe.rs` | the token, engines, rule and vault |
+| `distribution-vault/tests/wasm_fit.rs` | the token, engine and vault |
+| `snapshot-engine/tests/wasm_fit.rs` | the token and engine |
+
 Clippy placed above the build passes on a developer machine, because a populated
 `target/` is the normal local state, and fails on a clean checkout with "couldn't
 read `cmtat_token_light.wasm`". To run the gates as a clean checkout would, delete
@@ -229,12 +247,12 @@ checks a register that is easy to overlook: the committed testnet evidence in
 tree or do not describe it.
 
 **There is no CI.** `./scripts/check.sh` is run by hand, and it is the only
-enforcement there is — nothing on a server will catch a skipped gate. Untested
+enforcement there is: nothing on a server will catch a skipped gate. Untested
 CI that looks like a gate is worse than none.
 
 If CI is added, have it call `./scripts/check.sh` rather than restate the
-steps — that is the one thing that stops a gate existing in one place and not
-the other — and note that the build itself and three further gates need the
+steps, so that no gate exists in one place and not the other. The build itself
+and three further gates need the
 `stellar` CLI on `PATH`, at the pinned version (`scripts/stellar-cli-pin.sh`),
 which no Rust image carries.
 
@@ -243,7 +261,10 @@ Requires the pinned toolchain in `rust-toolchain.toml` and the pinned stellar-cl
 load-bearing: an auditor who cannot reproduce the deployed bytecode cannot
 confirm that the source they reviewed is the contract that runs.
 
-## Three layers of tests, three questions
+## Test layers
+
+The tests are in three layers. Each answers a different question, from a
+different source.
 
 | Layer | Question | Source |
 | --- | --- | --- |
@@ -251,8 +272,8 @@ confirm that the source they reviewed is the contract that runs.
 | Ported reference suite | Does this *behave like* CMTAT Solidity? | `CMTA/CMTAT` `test/` |
 | Unit | Does this work? | Ours |
 
-Conformance tests are written from the spec before the implementation, and they
-do not bend: a failure means the code is wrong.
+Conformance tests are written from the spec before the implementation. A failure
+means the code is wrong, and the test is not adapted to it.
 
 ## Authors
 
