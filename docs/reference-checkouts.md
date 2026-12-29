@@ -1,8 +1,19 @@
 # Reference checkouts
 
-The authorities this repository cites, and the commit each is cited at. None is
-vendored: a citation such as `0_CMTATBaseCore.sol:240-249` is to the file at the
-commit below. To check one, clone the repository and check that commit out.
+The authorities this repository cites, and the commit each is cited at. A
+citation such as `0_CMTATBaseCore.sol:240-249` is to the file at the commit
+below. To check one, clone the repository and check that commit out.
+
+One of them, `CMTAT-equivalency-assessment`, is a git submodule at
+`lib/CMTAT-equivalency-assessment`, pinned to the commit below. No build, test or
+check needs it. To download it:
+
+```sh
+git submodule update --init lib/CMTAT-equivalency-assessment
+```
+
+Do not add `--recursive`: that repository has seven submodules of its own, which
+are not needed to read the template.
 
 ## CMTA — the specification's reference implementations
 
@@ -11,7 +22,7 @@ Each is <https://github.com/CMTA/> followed by the name.
 | Repository | Commit | Tag / date | What it is authority for |
 | --- | --- | --- | --- |
 | `CMTAT` | `658672f1` | **v3.3.0-rc3**, 2026-07-31 | The accepted interpretation of the spec: module decomposition, guard placement, semantics of each item. Its `test/` is the source of the ported tests |
-| `SnapshotEngine` | `aa08935` | v0.5.0, 2026-06-09 | Items 15-20. **The authority, not CMTAT's `mocks/`** — spec §4.1 names it, and the equivalency criteria map IDs 32–37 to it |
+| `SnapshotEngine` | `aa08935` | v0.5.0, 2026-06-09 | Items 15-20. CMTAT's own `mocks/` are not used: spec §4.1 names this repository, and the equivalency criteria map IDs 32–37 to it |
 | `RuleEngine` | `ca75429` | v3.0.0-rc6, 2026-08-21 | The registry pattern |
 | `Rules` | `283efe7` | v0.6.0, 2026-08-24 | `RuleWhitelist` (item 23), `RuleConditionalTransferLight` (items 21-22) |
 | `DebtEngine` | `f6fb806` | v0.2.0, 2024-09-09 | Items 33-36 and the debt attribute structs |
@@ -24,6 +35,8 @@ untagged; it labels itself so in its Document Version table and keeps v0.3.0's
 criteria and IDs (`docs/open-questions.md`).
 
 ## OpenZeppelin — the Soroban idiom
+
+One repository, read for the way it writes contracts and not for what they do.
 
 | Repository | Commit | Version | What it is authority for |
 | --- | --- | --- | --- |
@@ -40,13 +53,14 @@ file and its licence (MIT).
 
 ## The specification itself
 
-The PDF is **linked, never vendored**: CMTA's copyright notice restricts
-modification and translation of the publication.
+The PDF is **linked, never copied into this repository**: CMTA's copyright
+notice restricts modification and translation of the publication. The
+`CMTAT-equivalency-assessment` submodule contains CMTA's own copy.
 
 <https://cmta.ch/content/8cad806da33b5cd9a43849f6d0bafe5f/cmtat-framework-functional-specifications-june-2026.pdf>
 
 15 pages; §3 carries the 42 numbered functionalities. Read it before writing a
-conformance test — every test in that suite quotes the sentence it enforces, and
+conformance test: every test in that suite quotes the sentence it enforces, and
 the quote has to come from the source rather than from this repository's
 paraphrases of it.
 

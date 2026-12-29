@@ -101,6 +101,7 @@ contracts/
   p55-adapter/                  role provider through permission55
 crates/cmtat-types/             types, interfaces and checks shared by the contracts
 fixtures/                       permission55 wasm, for tests and local deployment
+lib/                            CMTA's assessment template, a git submodule
 scripts/                        checks, run together by check.sh
 tools/cli/                      TypeScript CLI: deployment, scenarios, refresh
 tools/archival-probe/           separate probe crate, outside the workspace

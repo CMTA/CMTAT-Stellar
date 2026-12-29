@@ -246,6 +246,7 @@ contracts/document-registry/         ERC-1643 documents
 contracts/p55-adapter/               roles, via permission55
 crates/cmtat-types/                  types that cross a contract boundary
 fixtures/                            permission55, for tests and local deployment
+lib/                                 CMTA's assessment template, a git submodule; no build needs it
 tools/cli/                           deployment, scenarios, snapshot maintenance
 docs/                                the design record — read these first
 scripts/                             the gates, which check.sh runs, oz-rwa-compat.sh, a report, and examples/, a deployment example
@@ -260,7 +261,7 @@ An assessor should start with `docs/conformance.md`, and an operator with
 | --- | --- |
 | `CONTRIBUTING.md` | The authorities, the hard constraints, and how to build, test and contribute |
 | `docs/conformance.md` | Spec item → equivalency ID → tests → status |
-| `docs/equivalency-assessment.md` | CMTA's equivalency assessment template, filled in for this implementation |
+| `docs/equivalency-assessment.md` | CMTA's equivalency assessment template, filled in for this implementation, with improvements proposed for the CMTA standard |
 | `docs/reference-divergence.md` | Every deliberate difference from CMTAT Solidity |
 | `docs/open-questions.md` | Readings of the spec and criteria that only CMTA can confirm |
 | `docs/trex-compatibility.md` | How far the token matches OpenZeppelin's RWA token, which T-REX tooling is written against: signatures measured from the wasm, roles and behaviour read from both sources |
