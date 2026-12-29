@@ -100,7 +100,7 @@ This section identifies the implementation being assessed. It MUST be completed 
 | Implementation version | `0.1.0`, as returned by `version()` (criterion 6) |
 | Source repository and commit | The repository this document is in, at the commit that contains it |
 | Assessment date | 2026-12-29 |
-| Assessed by | tokenforge GmbH, the implementer: a self-assessment, submitted for review by CMTA |
+| Assessed by | CMTA maintainer and tokenforge GmbH, the implementer. Not yet reviewed by CMTA |
 
 The *Implementation version* is the version of the token implementation itself, as returned by criterion 6 when that criterion is supported. It is neither the assessment version nor the template version.
 
