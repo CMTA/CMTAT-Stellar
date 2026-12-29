@@ -8,6 +8,9 @@ test_snapshots/
 .soroban/
 .stellar/
 
+# Local settings, which can hold an API key
+.env
+
 # OS
 .DS_Store
 .DS_Store?

@@ -32,9 +32,11 @@ time.
 
 | Option | Default | Use |
 | --- | --- | --- |
-| `--network` | `local` | `local` or `testnet`. The script refuses any other network |
+| `--network` | `local` | `local`, `testnet` or `mainnet`. Mainnet asks for confirmation: see "Deploy on mainnet" |
 | `--config` | `scripts/examples/token.example.json` | The settings of the token |
 | `--source` | `cmtat-example` | The stellar CLI identity that deploys and owns every contract |
+| `--rpc-url` | None | Mainnet only: the RPC server |
+| `--env-file` | `.env` | Mainnet only: the file that holds the RPC server and the identity |
 
 ## Settings
 
@@ -161,10 +163,42 @@ stellar contract invoke --id $TOKEN \
 The last command prints `"100"`. A mint to an address that is not on the list is
 refused.
 
+## Deploy on mainnet
+
+Read "Before a real deployment" below first. Mainnet has no default RPC server
+and no free funding, so the script needs three things from you:
+
+- An RPC server, from a
+  [provider](https://developers.stellar.org/docs/data/rpc/rpc-providers)
+- An identity that already exists in your stellar CLI, whose account holds XLM
+- Your own settings file, given with `--config`
+
+Put the first two in a file named `.env` at the root of the repository. Git
+ignores it. Never put a secret key there: the key stays in the stellar CLI.
+
+```sh
+STELLAR_RPC_URL=https://your-provider.example
+CMTAT_SOURCE=my-key
+```
+
+Then run the script from a terminal:
+
+```sh
+./scripts/examples/deploy-token.sh --network mainnet --config my-token.json
+```
+
+It checks that the server is on mainnet and that the account exists. It then
+shows the owner, the settings, the contracts and their wasm hashes, and waits.
+Type `mainnet` to deploy. Any other answer stops the script before it sends
+anything. No option skips this question.
+
+If the script stops during the deployment, it prints the addresses already
+deployed. Running it again deploys a new token.
+
 ## Before a real deployment
 
-The example is for test networks. This project has not been audited. A real
-deployment also needs:
+This project has not been audited. The script gives one key every contract and
+every role, on mainnet too. A real deployment also needs:
 
 - **Separate keys.** In the example, one key owns every contract and holds every
   role. Give the roles to different addresses with `grant_role`, and protect the

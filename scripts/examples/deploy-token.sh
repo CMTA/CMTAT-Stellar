@@ -4,32 +4,44 @@
 #   ./scripts/examples/deploy-token.sh                     local network
 #   ./scripts/examples/deploy-token.sh --network testnet
 #   ./scripts/examples/deploy-token.sh --config my-token.json --source my-key
+#   ./scripts/examples/deploy-token.sh --network mainnet --config my-token.json
+#     asks for confirmation; reads the RPC server and the identity from .env
 #
 # The settings are read from a JSON file, `token.example.json` by default. The
 # addresses are printed on stdout as JSON, and everything else goes to stderr, so
 # `deploy-token.sh > target/deployment.json` keeps a record.
 #
-# This is an example, for test networks only: one key owns every contract and
-# holds every role. `docs/deployment.md` explains each step, and what else a real
-# deployment needs.
+# This is an example: one key owns every contract and holds every role.
+# `docs/deployment.md` explains each step, and what else a real deployment needs.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 WASM_DIR="$ROOT/target/wasm32v1-none/release"
 
-CONFIG="$ROOT/scripts/examples/token.example.json"
+# Empty until the options are read: mainnet has no default for these.
+CONFIG=""
 NETWORK="local"
-SOURCE="cmtat-example"
+SOURCE=""
+RPC_URL=""
+ENV_FILE="$ROOT/.env"
 
 usage() {
   cat >&2 <<'USAGE'
-Usage: deploy-token.sh [--network local|testnet] [--config FILE] [--source NAME]
+Usage: deploy-token.sh [--network local|testnet|mainnet] [--config FILE]
+                       [--source NAME] [--rpc-url URL] [--env-file FILE]
 
-  --network  local (default) or testnet
+  --network  local (default), testnet or mainnet; mainnet asks for confirmation
   --config   JSON settings; default scripts/examples/token.example.json
   --source   stellar CLI identity that deploys and owns the contracts;
              default cmtat-example, created if it does not exist
+  --rpc-url  mainnet only: the RPC server to use
+  --env-file mainnet only: file to read STELLAR_RPC_URL and CMTAT_SOURCE from;
+             default .env at the root of the repository
+
+On mainnet, --config is required, and the identity must exist and hold XLM. The
+RPC server and the identity come from the options, else from the environment,
+else from the file.
 USAGE
 }
 
@@ -38,12 +50,14 @@ step() { echo "==>   $*" >&2; }
 
 while (( $# )); do
   case "$1" in
-    --network|--config|--source)
+    --network|--config|--source|--rpc-url|--env-file)
       (( $# >= 2 )) || { usage; exit 2; }
       case "$1" in
         --network) NETWORK="$2" ;;
         --config) CONFIG="$2" ;;
         --source) SOURCE="$2" ;;
+        --rpc-url) RPC_URL="$2" ;;
+        --env-file) ENV_FILE="$2" ;;
       esac
       shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -52,9 +66,40 @@ while (( $# )); do
 done
 
 case "$NETWORK" in
-  local|testnet) ;;
-  *) fail "network '$NETWORK': this example runs on local or testnet only" ;;
+  local) PASSPHRASE="Standalone Network ; February 2017" ;;
+  testnet) PASSPHRASE="Test SDF Network ; September 2015" ;;
+  mainnet) PASSPHRASE="Public Global Stellar Network ; September 2015" ;;
+  *) fail "network '$NETWORK': use local, testnet or mainnet" ;;
 esac
+
+# from_file NAME: the value of NAME in ENV_FILE, or nothing. The file is read as
+# text and never executed.
+from_file() {
+  [[ -f "$ENV_FILE" ]] || return 0
+  sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1 | tr -d '\r' |
+    sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
+}
+
+# NET holds the options that select the network in every stellar command.
+if [[ "$NETWORK" == "mainnet" ]]; then
+  RPC_URL="${RPC_URL:-${STELLAR_RPC_URL:-$(from_file STELLAR_RPC_URL)}}"
+  SOURCE="${SOURCE:-${CMTAT_SOURCE:-$(from_file CMTAT_SOURCE)}}"
+  [[ -n "$RPC_URL" ]] || fail "mainnet needs an RPC server: set STELLAR_RPC_URL in $ENV_FILE, or use --rpc-url"
+  [[ -n "$CONFIG" ]] || fail "mainnet needs your own settings: --config"
+  [[ -n "$SOURCE" ]] || fail "mainnet needs an existing identity: set CMTAT_SOURCE in $ENV_FILE, or use --source"
+  [[ -t 0 ]] || fail "mainnet needs a terminal, to ask for confirmation"
+  # In the environment, because the URL can hold an API key, and the arguments of
+  # a command are visible to every user of the machine.
+  export STELLAR_RPC_URL="$RPC_URL" STELLAR_NETWORK_PASSPHRASE="$PASSPHRASE"
+  unset STELLAR_NETWORK
+  NET=()
+else
+  [[ -z "$RPC_URL" ]] || fail "--rpc-url is for mainnet only"
+  unset STELLAR_RPC_URL STELLAR_NETWORK_PASSPHRASE
+  NET=(--network "$NETWORK")
+fi
+CONFIG="${CONFIG:-$ROOT/scripts/examples/token.example.json}"
+SOURCE="${SOURCE:-cmtat-example}"
 
 # ---- Checks, before anything is sent ----------------------------------------
 
@@ -104,22 +149,58 @@ for c in "${NEEDED[@]}"; do
   [[ -f "$(wasm "$c")" ]] || fail "$c is not built; run ./scripts/build-wasm.sh"
 done
 
-if ! stellar network health --network "$NETWORK" >/dev/null 2>&1; then
+if ! stellar network health "${NET[@]}" >/dev/null 2>&1; then
   if [[ "$NETWORK" == "local" ]]; then
     fail "no local network; start one with: stellar container start local"
   fi
   fail "$NETWORK does not answer"
 fi
+# A network of the CLI can be redefined, and a URL can be the wrong one.
+ACTUAL="$(stellar network info "${NET[@]}" --output json 2>/dev/null | jq -r .passphrase)" ||
+  fail "cannot read which network the server is on"
+[[ "$ACTUAL" == "$PASSPHRASE" ]] || fail "the server is on '$ACTUAL', not on $NETWORK"
 
 # ---- The account that deploys -------------------------------------------------
 
-if ! stellar keys address "$SOURCE" >/dev/null 2>&1; then
-  step "creating the identity $SOURCE"
-  stellar keys generate "$SOURCE" >&2
+# Shows what is about to be deployed, and stops unless the user types "mainnet".
+confirm_mainnet() {
+  local answer="" c
+  {
+    echo
+    echo "MAINNET DEPLOYMENT. Transactions are final and cost real XLM."
+    echo "This project has not been audited."
+    echo
+    echo "Owner and only admin: $OWNER ($SOURCE)"
+    echo "Settings, from $CONFIG:"
+    jq -M '{variant, attributes, config}' "$CONFIG"
+    echo "Permanent once deployed: decimals, pause_affects_mint, pause_affects_burn,"
+    echo "allow_self_burn."
+    echo "Contracts, with the sha256 of each wasm file:"
+    for c in "${NEEDED[@]}"; do
+      echo "  $(sha256sum < "$(wasm "$c")" | cut -d' ' -f1)  $c"
+    done
+    echo
+  } >&2
+  read -r -p 'Type "mainnet" to deploy, anything else to stop: ' answer || true
+  [[ "$answer" == "mainnet" ]] || fail "not confirmed; nothing was sent"
+}
+
+if [[ "$NETWORK" == "mainnet" ]]; then
+  OWNER="$(stellar keys address "$SOURCE" 2>/dev/null)" ||
+    fail "no identity named $SOURCE in the stellar CLI"
+  stellar ledger entry fetch account --account "$OWNER" --output json 2>/dev/null |
+    jq -e '.entries | length > 0' >/dev/null ||
+    fail "cannot find the account $OWNER on mainnet; it must exist and hold XLM"
+  confirm_mainnet
+else
+  if ! stellar keys address "$SOURCE" >/dev/null 2>&1; then
+    step "creating the identity $SOURCE"
+    stellar keys generate "$SOURCE" >&2
+  fi
+  OWNER="$(stellar keys address "$SOURCE")"
+  step "funding $OWNER"
+  stellar keys fund "$SOURCE" "${NET[@]}" >&2
 fi
-OWNER="$(stellar keys address "$SOURCE")"
-step "funding $OWNER"
-stellar keys fund "$SOURCE" --network "$NETWORK" >&2
 
 # ---- Helpers ------------------------------------------------------------------
 
@@ -134,7 +215,7 @@ deploy() {
   step "deploying $name"
   stellar contract deploy --wasm "$(wasm "$name")" \
     --instruction-leeway "$LEEWAY" \
-    --source-account "$SOURCE" --network "$NETWORK" -- "$@"
+    --source-account "$SOURCE" "${NET[@]}" -- "$@"
 }
 
 # call ADDRESS FUNCTION [arguments]: sends a transaction. An optional argument
@@ -144,7 +225,7 @@ call() {
   shift
   step "calling $1"
   stellar contract invoke --id "$id" --source-account "$SOURCE" \
-    --instruction-leeway "$LEEWAY" --network "$NETWORK" --send=yes -- "$@" >/dev/null
+    --instruction-leeway "$LEEWAY" "${NET[@]}" --send=yes -- "$@" >/dev/null
 }
 
 # expect VALUE ADDRESS FUNCTION [arguments]: reads, and stops on another value.
@@ -152,7 +233,7 @@ expect() {
   local want="$1" id="$2" got
   shift 2
   got="$(stellar contract invoke --id "$id" --source-account "$SOURCE" \
-    --network "$NETWORK" --send=no -- "$@" | jq -r .)"
+    "${NET[@]}" --send=no -- "$@" | jq -r .)"
   [[ "$got" == "$want" ]] || fail "$1 returned '$got', expected '$want'"
   echo "ok    $1 = $got" >&2
 }
