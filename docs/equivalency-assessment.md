@@ -1,16 +1,24 @@
 # CMTAT Equivalency Assessment Criteria
 
-**Assessment.** A filled copy of CMTA's equivalency assessment template, for CMTAT-Stellar. The
-template is CMTA's, published under MPL-2.0 at
-<https://github.com/CMTA/CMTAT-equivalency-assessment> (`bac6380`). Its text
-and its pre-filled cells are carried over unchanged. This repository adds the
-cells and prose prompts the template leaves blank, the architecture diagram, two
-compliance tables for the further variants, the paragraphs marked
-**Assessment** with what follows them, and the section
-[Potential improvements to the CMTA standard](#potential-improvements-to-the-cmta-standard).
-One link differs: the template's relative link to its changelog is written here
-as a full URL. The template is also in this repository, unmodified, as the
-submodule `lib/CMTAT-equivalency-assessment`.
+**Assessment.** This document is CMTA's equivalency assessment template, filled
+in for CMTAT-Stellar.
+
+The template is published by CMTA under MPL-2.0 at
+<https://github.com/CMTA/CMTAT-equivalency-assessment> (`bac6380`). An
+unmodified copy is in this repository, as the submodule
+`lib/CMTAT-equivalency-assessment`.
+
+The template's text and its pre-filled cells are unchanged, except for one link:
+the relative link to its changelog is written here as a full URL.
+
+This repository adds:
+
+- the cells and prose prompts that the template leaves blank;
+- the architecture diagram;
+- two compliance tables, for the further variants;
+- the paragraphs marked **Assessment**, with what follows them;
+- the section
+  [Potential improvements to the CMTA standard](#potential-improvements-to-the-cmta-standard).
 
 ## Table of Contents
 
