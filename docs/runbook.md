@@ -899,8 +899,9 @@ SEP-41's `burn` and `burn_from` both stop while the token is paused, whatever
 `cmtat-cli` has no deployment command: only its scenarios deploy, always with
 `allow_self_burn = false` (`tools/cli/src/deploy.ts`), so no tool here prompts
 for the setting or could turn it on unasked. An issuer deploys with stellar-cli
-and sets it in the constructor arguments. This runbook has no deployment
-section; this one is where the record is asked for, and a deployment that turns
+and sets it in the constructor arguments, as `docs/deployment.md` shows; the
+example script there takes the flag from its settings file and has no default for
+it. This section is where the record is asked for, and a deployment that turns
 the flag on makes the record above first.
 
 ### Permanent only for a contract deployed from a wasm hash

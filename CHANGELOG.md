@@ -93,6 +93,7 @@ First version of CMTAT for Stellar / Soroban, written in Rust against the CMTAT 
 - Table in the README to choose a variant by type of instrument
 - Tables of the roles and the functions each one can call, for the token and the other contracts, in [docs/roles-and-operations.md](./docs/roles-and-operations.md)
 - Table of the operations that work when the token is paused or deactivated, or an address is frozen, in the same file
+- Deployment guide in [docs/deployment.md](./docs/deployment.md), with an example script, `scripts/examples/deploy-token.sh`, that deploys and connects the contracts on a local network by default, or on testnet
 - Contribution rules in [CONTRIBUTING.md](./CONTRIBUTING.md), and a guide for coding agents in `CLAUDE.md` and `AGENTS.md` (identical files)
 
 ### Testing

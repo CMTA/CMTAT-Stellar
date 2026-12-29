@@ -248,7 +248,7 @@ crates/cmtat-types/                  types that cross a contract boundary
 fixtures/                            permission55, for tests and local deployment
 tools/cli/                           deployment, scenarios, snapshot maintenance
 docs/                                the design record — read these first
-scripts/                             the gates, which check.sh runs, and oz-rwa-compat.sh, a report
+scripts/                             the gates, which check.sh runs, oz-rwa-compat.sh, a report, and examples/, a deployment example
 ```
 
 ## Documentation
@@ -269,6 +269,7 @@ An assessor should start with `docs/conformance.md`, and an operator with
 | `docs/reference-checkouts.md` | The repositories this one cites, and the commit each is cited at |
 | `docs/roles-and-operations.md` | Which role can call which function, and which operations work in each state of the token |
 | `docs/abi/` | The exported interface of each contract, generated from the wasm |
+| `docs/deployment.md` | How to deploy a token and the contracts beside it, with an example script for a local network |
 | `docs/runbook.md` | For whoever operates a deployed token — the jobs with no on-chain enforcement |
 | `CHANGELOG.md` | What changed in each version, and the release checklist |
 
