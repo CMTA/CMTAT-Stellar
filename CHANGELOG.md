@@ -89,6 +89,7 @@ First version of CMTAT for Stellar / Soroban, written in Rust against the CMTAT 
 - Section of the equivalency assessment that proposes improvements to the CMTA standard and to its assessment template, in [docs/equivalency-assessment.md](./docs/equivalency-assessment.md)
 - CMTA's assessment template as a git submodule, in `lib/CMTAT-equivalency-assessment`; no build or test needs it
 - Diagrams of the architecture, the token variants, a transfer, conditional transfers, distributions, role checks, snapshots, deactivation and how the contracts are linked
+- State diagrams of a distribution, a holder's share, a snapshot, a transfer request and its approvals, with a table of what each call does in each state of a distribution, in [docs/conformance.md](./docs/conformance.md)
 - Notice at the top of the README and in its new Security section that the project has not been audited
 - List of related CMTA projects and of the CMTAT versions for other platforms, in the README
 - Feature overview in the README, with the variants that have each feature

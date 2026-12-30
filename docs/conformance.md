@@ -332,6 +332,29 @@ The conformance tests drive the real engine against the real token, not a mock
 on either side — the precedent items 21-23 set, and for the same reason: the
 two halves have to be shown to agree, not merely to compile.
 
+### States of a snapshot
+
+A snapshot is created when its scheduled time arrives. No transaction does it:
+the engine compares the scheduled time with the ledger's time. The state names
+are descriptive and do not appear in the contract.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: schedule_snapshot
+    Pending --> Pending: reschedule_snapshot
+    Pending --> Removed: unschedule_last_snapshot
+    Pending --> Created: scheduled time reached
+    Removed --> [*]
+    Created --> [*]
+```
+
+- A created snapshot cannot be moved or removed.
+- While a snapshot is pending, reading a balance or the supply at its time gives
+  the current value, which can still change. The distribution vault therefore
+  opens claims only on a created snapshot.
+- `schedule_snapshot_not_optimized` and `unschedule_snapshot_unoptimized` cause
+  the same changes of state, at any position in the queue.
+
 ### The engine's full surface
 
 `CONTRIBUTING.md`: *"Every public function maps to a numbered spec item, or is
@@ -492,6 +515,8 @@ only Standard+Debt has `debt`. Any other name is refused with `UnknownRole`.
 
 ### The vault's full surface
 
+#### States of a distribution
+
 A distribution goes through these states. `Cancelled` and `Reclaimed` are final.
 
 ```mermaid
@@ -500,12 +525,62 @@ stateDiagram-v2
     Created --> Cancelled: unschedule_distributions, before the record date
     Created --> Funded: deposit
     Funded --> Open: open_claims, once the snapshot is taken
-    Open --> Open: claim, distribute or distribute_best_effort
-    Open --> Reclaimed: reclaim, after the claim deadline
-    Funded --> Reclaimed: reclaim, after the deadline or if it can never open
+    Open --> Open: claim, distribute, distribute_best_effort or set_claim_deadline
+    Open --> Reclaimed: reclaim
+    Funded --> Reclaimed: reclaim
     Cancelled --> [*]
     Reclaimed --> [*]
 ```
+
+The table gives the result of each call in each state: the next state, or the
+error returned. It also gives the conditions of `reclaim`.
+
+| Call | Created | Funded | Open | Cancelled | Reclaimed |
+| --- | --- | --- | --- | --- | --- |
+| `deposit` | → Funded | `AlreadyFunded` | `AlreadyFunded` | `DistributionCancelled` | `AlreadyReclaimed` |
+| `open_claims` | `NotFunded` | → Open | `AlreadyOpen` | `DistributionCancelled` | `AlreadyReclaimed` |
+| `claim`, `distribute`, `distribute_best_effort` | `ClaimsNotOpen` | `ClaimsNotOpen` | Pays, stays Open | `ClaimsNotOpen` | `ClaimsNotOpen` |
+| `set_claim_deadline` | `NotFunded` | `ClaimsNotOpen` | Stays Open; accepted once, if there is no deadline | `DistributionCancelled` | `AlreadyReclaimed` |
+| `reclaim` | `NotFunded` | → Reclaimed after the deadline, or if it can never open | → Reclaimed after the deadline | `DistributionCancelled` | `AlreadyReclaimed` |
+| `unschedule_distributions` | → Cancelled before the record date, otherwise unchanged | Unchanged | Unchanged | Unchanged | Unchanged |
+
+- Only a distribution created by `schedule_distributions` can be cancelled. One
+  created by `create_distribution` stays `Created` until it is funded.
+- A funded distribution can never open if its snapshot was removed, if the
+  supply at the snapshot was zero, or if the vault's snapshot engine has not
+  been the token's without interruption since before the record date.
+- Without a claim deadline, an open distribution stays `Open`:
+  `set_claim_deadline` is needed before `reclaim`.
+- While the vault is paused, `open_claims`, the three payment calls,
+  `set_claim_deadline` and `reclaim` are refused with `Paused`, in every state.
+
+#### States of a holder's share
+
+Each holder with a balance at the snapshot has a share of an open distribution.
+The vault stores two flags, "claimed" per distribution and holder, and
+"ineligible" per account. The state names below are descriptive and do not
+appear in the contract.
+
+```mermaid
+stateDiagram-v2
+    state "Withheld, holder ineligible" as Withheld
+    [*] --> Due: open_claims, holder eligible
+    [*] --> Withheld: open_claims, holder ineligible
+    Due --> Withheld: set_eligibility, false
+    Withheld --> Due: set_eligibility, true
+    Due --> Paid: claim, distribute or distribute_best_effort
+    Due --> Lapsed: claim deadline passed
+    Withheld --> Lapsed: claim deadline passed
+    Paid --> [*]
+    Lapsed --> [*]
+```
+
+- A holder that `distribute_best_effort` skips, because the settlement token
+  refuses the payment, stays `Due`.
+- A lapsed share can no longer be paid. It stays in the vault until `reclaim`
+  sends it to the address the issuer chooses.
+
+#### Entry points
 
 `CONTRIBUTING.md`: *"Every public function maps to a numbered spec item, or is
 explicitly documented as a platform-specific addition."* The vault exports **29
@@ -854,6 +929,39 @@ sequenceDiagram
         R->>R: status Rejected, count unchanged
     end
 ```
+
+The rule keeps two separate states. The first is the status of a request, which
+is decided once:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: request_transfer
+    Pending --> Approved: approve_request
+    Pending --> Rejected: reject_request
+    Approved --> [*]
+    Rejected --> [*]
+```
+
+The second is the approval count for one token, sender, recipient and amount.
+The transfer is allowed only while the count is above zero:
+
+```mermaid
+stateDiagram-v2
+    state "Blocked, count is 0" as Blocked
+    state "Allowed, count above 0" as Allowed
+    [*] --> Blocked
+    Blocked --> Allowed: approve_request or approve_transfer, count + 1
+    Allowed --> Allowed: count changes, stays above 0
+    Allowed --> Blocked: transfer or cancel_transfer_approval, last approval
+    Allowed --> Blocked: reset_approval
+```
+
+- Each approval adds 1 to the count. Each transfer, and each
+  `cancel_transfer_approval`, removes 1.
+- `Approved` means that the request added one approval. It does not say whether
+  that approval has been used.
+- The issuer can approve without a request, with `approve_transfer`.
+- A forced transfer does not check the count and does not use an approval.
 
 | Entry point(s) | Why it exists |
 | --- | --- |

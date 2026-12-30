@@ -117,3 +117,7 @@ the recipient or the holder whose tokens are burned.
 The pause of the distribution vault is separate from the token's. It stops
 `claim`, `distribute`, `distribute_best_effort`, `reclaim`, `open_claims` and
 `set_claim_deadline`, and nothing on the token.
+
+`docs/conformance.md` has the state diagrams of a distribution, a holder's
+share, a snapshot and a conditional transfer. The diagram for the token's pause
+and deactivation is in `docs/runbook.md` §4.
