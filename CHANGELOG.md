@@ -54,11 +54,10 @@ Custom changelog tag:
   - If the wasm changed, record new testnet runs in [tools/cli/runs](./tools/cli/runs)
   - Update changelog, and replace `Unreleased` with the release date
   - Update the version and the date on the two cover pages in [docs/specification](./docs/specification)
-  - Once the release tag is on GitHub, run the two scripts below with it. Each writes a `README_UPDATE.md`, with links that work outside the repository, from which the PDF is exported
+  - Build the PDF versions of the documentation with the script below, and commit them before creating the tag. Their links work once the tag is on GitHub. The steps are in [docs/script/README.md](./docs/script/README.md)
 
 ```bash
-./docs/script/convert_links_for_pdf_root.sh v0.1.0
-./docs/script/convert_links_for_pdf.sh v0.1.0
+./docs/script/build_specification_pdf.sh --covers v0.1.0
 ```
 
 ## 0.1.0 - Unreleased
@@ -105,7 +104,7 @@ First version of CMTAT for Stellar / Soroban, written in Rust against the CMTAT 
 - Table of the operations that work when the token is paused or deactivated, or an address is frozen, in the same file
 - Deployment guide in [docs/deployment.md](./docs/deployment.md), with an example script, `scripts/examples/deploy-token.sh`, that deploys and connects the contracts on a local network by default, on testnet, or on mainnet after a typed confirmation
 - Overview of the design in [docs/README.md](./docs/README.md): differences from CMTAT Solidity, the Ethereum standards and what corresponds to them, the modules, the checks of a transfer, and why OpenZeppelin's library is not a dependency
-- PDF versions of the README ("Overview") and of `docs/README.md` ("Specification"), with their cover pages, in [docs/specification](./docs/specification), and the scripts that prepare their links, in [docs/script](./docs/script)
+- PDF versions of the documentation, an overview made from the README and a specification made from `docs/README.md`, with their cover pages, in [docs/specification](./docs/specification), and the script that builds them, in [docs/script](./docs/script)
 - Contribution rules in [CONTRIBUTING.md](./CONTRIBUTING.md), and a guide for coding agents in `CLAUDE.md` and `AGENTS.md` (identical files)
 
 ### Testing

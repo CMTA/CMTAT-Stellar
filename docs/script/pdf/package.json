@@ -1,0 +1,15 @@
+{
+  "name": "specification-pdf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Renders the documentation to PDF. Used by ../build_specification_pdf.sh.",
+  "license": "MPL-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "marked": "18.4.4",
+    "mermaid": "12.2.0"
+  }
+}

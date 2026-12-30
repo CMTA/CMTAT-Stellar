@@ -26,3 +26,10 @@ README_UPDATE.md
 
 # LibreOffice lock files, which hold the user and computer names
 .~lock.*
+
+# Packages and temporary files of docs/script/build_specification_pdf.sh
+/docs/script/pdf/node_modules/
+/docs/script/pdf/build/
+
+# Vim swap files, which hold the user and computer names
+.*.sw[a-p]
