@@ -53,14 +53,14 @@ Custom changelog tag:
   - If an exported function changed, update [docs/conformance.md](./docs/conformance.md) and regenerate [docs/abi](./docs/abi) with `./scripts/variant-abi-status.sh --bless`
   - If the wasm changed, record new testnet runs in [tools/cli/runs](./tools/cli/runs)
   - Update changelog, and replace `Unreleased` with the release date
-  - Update the version and the date on the two cover pages in [docs/specification](./docs/specification)
+  - Update the version and the date on the three cover pages in [docs/specification](./docs/specification)
   - Build the PDF versions of the documentation with the script below, and commit them before creating the tag. Their links work once the tag is on GitHub. The steps are in [docs/script/README.md](./docs/script/README.md)
 
 ```bash
 ./docs/script/build_specification_pdf.sh --covers v0.1.0
 ```
 
-## 0.1.0 - Unreleased
+## 0.1.0 - 2026-12-30
 
 ### Summary
 
@@ -110,4 +110,5 @@ First version of CMTAT for Stellar / Soroban, written in Rust against the CMTAT 
 ### Testing
 
 - Conformance tests written from the specification, a port of the CMTAT Solidity test suite, and unit tests
+- Test that an address stays frozen after its freeze entry is archived: transfers from it, to it, and by it as a delegate are still refused
 - Recorded testnet runs of the `happy-path` and `roles` scenarios on the three token variants

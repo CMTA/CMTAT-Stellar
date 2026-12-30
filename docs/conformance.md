@@ -290,7 +290,7 @@ setting is *permitted*, matching every reference variant.
 
 | # | Functionality | Equiv ID | Tests | Status |
 | --- | --- | --- | --- | --- |
-| 12 | Freeze (`set_address_frozen`, `batch_set_address_frozen`) | 19 | all 4 `item_12_*` | covered |
+| 12 | Freeze (`set_address_frozen`, `batch_set_address_frozen`) | 19 | all 5 `item_12_*`, one of them on an archived freeze | covered |
 | 13 | Unfreeze (`set_address_frozen`, `batch_set_address_frozen`) | 20 | both `item_13_*` | covered |
 | 14 | Know frozen status | 21 | all 4 `item_14_*`, three of them built `.without_mocked_auths()` | covered; whether an archived freeze satisfies criterion 21 is open (`open-questions.md`); `equivalency-assessment.md` answers criterion 21 `y` and states this; `cmtat-cli refresh` extends the freeze entries of every address the account index has seen in a freeze event and of every holder it lists, given an index kept current from the token's deployment (`runbook.md` §1) |
 

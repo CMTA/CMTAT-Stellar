@@ -7,8 +7,8 @@
 #![allow(unused_imports)]
 
 use soroban_sdk::{
-    testutils::{Address as _, Ledger as _},
-    Address, MuxedAddress,
+    testutils::{storage::Persistent as _, Address as _, Ledger as _},
+    Address, MuxedAddress, Symbol,
 };
 
 use cmtat_token::Error;
@@ -88,6 +88,47 @@ fn item_12_freeze_does_not_affect_other_addresses() {
     env.token.transfer(&env.bob, &to_owner, &10);
     assert_eq!(env.token.balance(&env.bob), 90);
     assert_eq!(env.token.balance(&env.owner), 10);
+}
+
+/// "...**until Unfreeze is called**": the end of the entry's lifetime is not an
+/// unfreeze. The entry is archived when nobody renews it, and a transaction
+/// that needs it restores it first, which the test environment does as the
+/// network would. In temporary storage it would be deleted, and the address
+/// could transfer again.
+#[test]
+fn item_12_an_archived_freeze_still_blocks_transfers() {
+    let env = TestEnv::default();
+    let to_alice: MuxedAddress = env.alice.clone().into();
+    let to_bob: MuxedAddress = env.bob.clone().into();
+    env.token.mint(&to_alice, &100, &env.owner);
+    env.token.mint(&to_bob, &100, &env.owner);
+    env.token.approve(&env.bob, &env.alice, &50, &u32::MAX);
+    env.token.set_address_frozen(&env.alice, &true, &env.owner);
+
+    // One ledger past the end of the freeze entry's lifetime, read from storage
+    // so that the entry is archived whatever lifetime the token gives it. The key
+    // is `DataKey::AddressFrozen`, private to the token; `get_ttl` panics if no
+    // entry has it.
+    let key = (Symbol::new(&env.env, "AddressFrozen"), env.alice.clone());
+    let ttl =
+        env.env.as_contract(&env.token.address, || env.env.storage().persistent().get_ttl(&key));
+    env.advance_ledgers(ttl + 1);
+
+    // From the address, to it, and with it as the delegate.
+    assert_void_err!(env.token.try_transfer(&env.alice, &to_bob, &10), Error::AddressFrozen);
+    assert_void_err!(env.token.try_transfer(&env.bob, &to_alice, &10), Error::AddressFrozen);
+    assert_void_err!(
+        env.token.try_transfer_from(&env.alice, &env.bob, &env.owner, &10),
+        Error::AddressFrozen
+    );
+    assert!(env.token.is_frozen(&env.alice));
+    assert_eq!(env.token.balance(&env.alice), 100);
+    assert_eq!(env.token.balance(&env.bob), 100);
+
+    // Only the unfreeze lifts it.
+    env.token.set_address_frozen(&env.alice, &false, &env.owner);
+    env.token.transfer(&env.alice, &to_bob, &10);
+    assert_eq!(env.token.balance(&env.bob), 110);
 }
 
 // ===========================================================================
