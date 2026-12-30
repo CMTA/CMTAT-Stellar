@@ -96,6 +96,16 @@ const marked = new Marked({
       const id = escapeHtml(slug(plainText(tokens)));
       return `<h${depth} id="${id}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
     },
+    // An address or a hash may break anywhere. A long path or identifier breaks after
+    // a separator: without a break point, a wide table makes Chrome shrink every page.
+    codespan({ text }) {
+      const long = /[0-9a-zA-Z]{30,}/.test(text) ? ' class="long"' : '';
+      const html = text
+        .split(/(\S{30,})/)
+        .map((part, i) => (i % 2 ? part.split(/(?<=[/_.:-])(?=\w)/).map(escapeHtml).join('<wbr>') : escapeHtml(part)))
+        .join('');
+      return `<code${long}>${html}</code>`;
+    },
     code({ text, lang }) {
       return lang === 'mermaid' ? `<div class="diagram">${escapeHtml(text)}</div>\n` : false;
     },
@@ -128,6 +138,7 @@ th, td { border: 1px solid #c8ccd4; padding: 3pt 4pt; vertical-align: top; text-
 th { background: #eef2f8; }
 tr { break-inside: avoid; }
 code { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 0.88em; background: #f3f4f6; padding: 0 2px; overflow-wrap: break-word; }
+code.long { overflow-wrap: anywhere; word-break: break-all; }
 pre { background: #f6f8fa; padding: 6pt; font-size: 8pt; white-space: pre-wrap; break-inside: avoid; }
 pre code { background: none; }
 blockquote { border-left: 3px solid #c8ccd4; margin: 6pt 0; padding: 0 8pt; color: #444; }
@@ -137,7 +148,11 @@ img { max-width: 100%; }
 `;
 
 const draw = `
-mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict' });
+// Mermaid 12 changed its defaults: labels wrap at 120 px, which makes the text of a diagram smaller,
+// and its new layout can place a label over a box. These values keep the layout of Mermaid 11.
+const labels = { wrappingWidth: 200, minNodeWidth: 0 };
+mermaid.initialize({ startOnLoad: false, theme: 'default', look: 'classic', layout: 'dagre', securityLevel: 'strict',
+  flowchart: { ...labels, useMaxWidth: true, curve: 'basis' }, state: labels, class: labels });
 (async () => {
   let n = 0;
   for (const element of document.querySelectorAll('.diagram')) {
