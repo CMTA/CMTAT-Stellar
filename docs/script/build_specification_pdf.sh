@@ -12,10 +12,13 @@ set -euo pipefail
 # Folder of the cover pages and of the PDFs.
 OUTPUT_DIR="docs/specification"
 
-# One line per PDF: name of the PDF (the version is added) | Markdown file | cover page.
+# One line per PDF:
+# name of the PDF (the version is added) | Markdown file | cover page | page orientation.
+# Use landscape for a document with wide tables. The cover page is always portrait.
 DOCUMENTS=(
-    "CMTATStellarOverview|README.md|coverpage_overview_CMTA"
-    "CMTATStellarSpecification|docs/README.md|coverpage_CMTA"
+    "CMTATStellarOverview|README.md|coverpage_overview_CMTA|portrait"
+    "CMTATStellarSpecification|docs/README.md|coverpage_CMTA|portrait"
+    "CMTATStellarAssessment|docs/equivalency-assessment.md|coverpage_assessment_CMTA|landscape"
 )
 
 # ---- End of the settings -----------------------------------------------------
@@ -92,7 +95,7 @@ if [ "$COVERS" -eq 1 ]; then
     # export must not pass for the new one.
     export_dir="$(mktemp -d "$BUILD_DIR/covers-XXXXXX")"
     for document in "${DOCUMENTS[@]}"; do
-        IFS='|' read -r _ _ cover <<<"$document"
+        IFS='|' read -r _ _ cover _ <<<"$document"
         [ -f "$OUTPUT_DIR/$cover.odg" ] || fail "cover page not found: $OUTPUT_DIR/$cover.odg"
         "$OFFICE" --headless "-env:UserInstallation=file://$BUILD_DIR/libreoffice" \
             --convert-to pdf --outdir "$export_dir" "$OUTPUT_DIR/$cover.odg" >/dev/null 2>&1 || true
@@ -104,7 +107,7 @@ fi
 
 # Build everything first, so that a failure leaves the existing PDFs as they are.
 for document in "${DOCUMENTS[@]}"; do
-    IFS='|' read -r name source cover <<<"$document"
+    IFS='|' read -r name source cover orientation <<<"$document"
     cover_pdf="$OUTPUT_DIR/$cover.pdf"
     [ -f "$source" ] || fail "Markdown file not found: $source"
     [ -f "$cover_pdf" ] || fail "cover page not found: $cover_pdf (create it with --covers)"
@@ -122,7 +125,7 @@ for document in "${DOCUMENTS[@]}"; do
     # Images stay relative, so the converted copy must be beside its source.
     converted="$(dirname "$source")/README_UPDATE.md"
     "$SCRIPT_DIR/convert_links_for_pdf.sh" "$VERSION" "$ROOT/$source" "$ROOT/$converted"
-    node "$RENDER_DIR/render.mjs" "$converted" "$BUILD_DIR/$name-body.pdf"
+    node "$RENDER_DIR/render.mjs" "$converted" "$BUILD_DIR/$name-body.pdf" "$orientation"
     # The Markdown part is the main input: this keeps its bookmarks and links.
     qpdf "$BUILD_DIR/$name-body.pdf" --pages "$cover_pdf" 1 "$BUILD_DIR/$name-body.pdf" 1-z -- \
         "$BUILD_DIR/$name.pdf"
@@ -131,7 +134,7 @@ done
 
 echo ""
 for document in "${DOCUMENTS[@]}"; do
-    IFS='|' read -r name _ _ <<<"$document"
+    IFS='|' read -r name _ <<<"$document"
     output="$OUTPUT_DIR/${name}V${VERSION#v}.pdf"
     cp "$BUILD_DIR/$name.pdf" "$output"
     echo "Created $output ($(qpdf --show-npages "$output") pages)"
