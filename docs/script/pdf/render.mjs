@@ -147,7 +147,7 @@ code.long { overflow-wrap: anywhere; word-break: break-all; }
 pre { background: #f6f8fa; padding: 6pt; font-size: 8pt; white-space: pre-wrap; break-inside: avoid; }
 pre code { background: none; }
 blockquote { border-left: 3px solid #c8ccd4; margin: 6pt 0; padding: 0 8pt; color: #444; }
-img { max-width: 100%; }
+img { max-width: 100%; height: auto; max-height: ${orientation === 'landscape' ? 150 : 230}mm; }
 .diagram { margin: 8pt 0 12pt; text-align: center; break-inside: avoid; }
 .diagram svg { max-width: 100% !important; height: auto; max-height: ${orientation === 'landscape' ? 150 : 230}mm; }
 `;
