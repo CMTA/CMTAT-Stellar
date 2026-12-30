@@ -119,7 +119,9 @@ does. `docs/conformance.md` marks the items they affect.
   days.
 
   **On-chain, this fails closed:** a transaction touching an archived entry
-  either restores it or fails, so the address stays frozen.
+  either restores it or fails, so the address stays frozen. The conformance
+  test `item_12_an_archived_freeze_still_blocks_transfers` checks the restored
+  case.
 
   **Off-chain, the entry has stayed readable so far.** An archived entry was
   still readable in the testnet archival probe (`runbook.md`, `CCJLCEIM…TBU2`):
