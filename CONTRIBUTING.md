@@ -34,6 +34,10 @@ inheritance has no Rust equivalent, so its structure is not ported. The exact
 commits this repository cites are in
 [`docs/reference-checkouts.md`](docs/reference-checkouts.md).
 
+OpenZeppelin's library is a model here, not a dependency.
+[`docs/README.md`](docs/README.md#relationship-with-the-openzeppelin-library)
+gives the reasons. Read them before proposing to link one of its crates.
+
 When a change touches behaviour, cite the spec item or the reference code it
 follows. Design choices are documented beside the code they govern. Read them
 before changing something they cover, and say so in your pull request if you
@@ -155,10 +159,12 @@ Three layers answer three questions:
   rejects. Put rationale in ordinary `//` comments or the module's `//!` header,
   which cost nothing. The exception is text a client shows to a user, such as
   `Error::SelfBurnNotPermitted`.
-- **Documentation describes the current state.** No change history, no issue
-  numbers, no commit hashes of this repository. When you correct a statement or
-  a figure, search for every other place that makes it: a partial fix leaves two
-  versions standing.
+- **The change history is in [`CHANGELOG.md`](CHANGELOG.md).** Record every
+  notable change there, under the version marked `Unreleased`.
+- **All other documentation describes the current state.** No change history, no
+  issue numbers, no commit hashes of this repository. When you correct a
+  statement or a figure, search for every other place that makes it: a partial
+  fix leaves two versions standing.
 - **Formatting and lints** follow `cargo fmt` and `cargo clippy -- -D warnings`,
   both run by `check.sh`.
 

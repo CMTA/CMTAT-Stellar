@@ -697,6 +697,20 @@ token.set_document_registry(caller, r)  optional         ✘       ✔       ✔
 token.set_snapshot_engine(caller, snap) ← fails OPEN      ✔       ✔       ✔
 ```
 
+The same calls as a diagram, with the registration of the rule itself. Each arrow
+goes from the contract that stores the link to the contract it names:
+
+```mermaid
+flowchart LR
+    T["CMTAT token"] -->|"set_rule_engine"| E["rule engine"]
+    E -->|"bind_token"| T
+    E -->|"add_rule"| R["each rule"]
+    R -->|"bind_executor<br/>if missing: every transfer fails"| E
+    T -->|"set_snapshot_engine<br/>if missing: nothing is recorded"| S["snapshot engine"]
+    S -->|"set in its constructor"| T
+    T -->|"set_document_registry<br/>optional"| D["document registry"]
+```
+
 ⚠ **On Light, two of these do not exist.** `set_rule_engine` and
 `set_document_registry` are absent from `cmtat_token_light.wasm`. An operator
 running Light cannot make them and does not need to — the rule engine and the
@@ -814,6 +828,15 @@ pause()                →  transfers stop, reversibly
 deactivate_contract()  →  permanent; unpause() now reverts forever
 ```
 
+```mermaid
+stateDiagram-v2
+    [*] --> Active
+    Active --> Paused: pause
+    Paused --> Active: unpause
+    Paused --> Deactivated: deactivate_contract
+    note right of Deactivated: Final. unpause, upgrade, mint, burn and transfer are refused. Forced operations still work
+```
+
 Whether `pause` also stops **mint and burn** is an issuer choice fixed at
 initialisation (`TokenConfig` — item 6 delegates it explicitly). Check what
 your token was configured with rather than assuming; with both settings off,
@@ -876,8 +899,9 @@ SEP-41's `burn` and `burn_from` both stop while the token is paused, whatever
 `cmtat-cli` has no deployment command: only its scenarios deploy, always with
 `allow_self_burn = false` (`tools/cli/src/deploy.ts`), so no tool here prompts
 for the setting or could turn it on unasked. An issuer deploys with stellar-cli
-and sets it in the constructor arguments. This runbook has no deployment
-section; this one is where the record is asked for, and a deployment that turns
+and sets it in the constructor arguments, as `docs/deployment.md` shows; the
+example script there takes the flag from its settings file and has no default for
+it. This section is where the record is asked for, and a deployment that turns
 the flag on makes the record above first.
 
 ### Permanent only for a contract deployed from a wasm hash

@@ -8,9 +8,28 @@ test_snapshots/
 .soroban/
 .stellar/
 
+# Local settings, which can hold an API key
+.env
+
 # OS
 .DS_Store
 .DS_Store?
 ._*
 
 # Cargo.lock IS committed — see rust-toolchain.toml. Do not add it here.
+
+# Local working notes and scratch files
+/draft/
+
+# Copies of the READMEs with absolute links, generated before a PDF export
+README_UPDATE.md
+
+# LibreOffice lock files, which hold the user and computer names
+.~lock.*
+
+# Packages and temporary files of docs/script/build_specification_pdf.sh
+/docs/script/pdf/node_modules/
+/docs/script/pdf/build/
+
+# Vim swap files, which hold the user and computer names
+.*.sw[a-p]

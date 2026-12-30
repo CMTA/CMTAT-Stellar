@@ -1,14 +1,18 @@
 # CMTAT Equivalency Assessment Criteria
 
-**Assessment.** A filled copy of CMTA's equivalency assessment template, for CMTAT-Stellar. The
-template is CMTA's, published under MPL-2.0 at
-<https://github.com/CMTA/CMTAT-equivalency-assessment> (`bac6380`). Its text
-and its pre-filled cells are carried over unchanged. This repository adds the
-cells and prose prompts the template leaves blank, the architecture diagram, two
-compliance tables for the further variants, and the paragraphs marked
-**Assessment** with what follows them. The template's relative link to its
-changelog resolves only in the template's own repository:
-<https://github.com/CMTA/CMTAT-equivalency-assessment/blob/bac6380/CHANGELOG.md>.
+**Assessment.** This document is CMTA's equivalency assessment template, filled in for CMTAT-Stellar.
+
+The template is published by CMTA under MPL-2.0 at <https://github.com/CMTA/CMTAT-equivalency-assessment> (`bac6380`). An unmodified copy is in this repository, as the submodule `lib/CMTAT-equivalency-assessment`.
+
+The template's text and its pre-filled cells are unchanged, except for one link: the relative link to its changelog is written here as a full URL.
+
+This repository adds:
+
+- the cells and prose prompts that the template leaves blank;
+- the architecture diagram;
+- two compliance tables, for the further variants;
+- the paragraphs marked **Assessment**, with what follows them;
+- the section [Potential improvements to the CMTA standard](#potential-improvements-to-the-cmta-standard).
 
 ## Table of Contents
 
@@ -48,6 +52,12 @@ changelog resolves only in the template's own repository:
   - [Privacy and Confidentiality](#privacy-and-confidentiality)
 - [Supplementary features](#supplementary-features)
 - [Conclusion](#conclusion)
+- [Potential improvements to the CMTA standard](#potential-improvements-to-the-cmta-standard)
+  - [Overview of the proposals](#overview-of-the-proposals)
+  - [Proposals for the framework](#proposals-for-the-framework)
+  - [Suggestions already published by CMTA](#suggestions-already-published-by-cmta)
+  - [Proposals for the assessment template](#proposals-for-the-assessment-template)
+  - [Sources of this section](#sources-of-this-section)
 - [Reference](#reference)
 
 ## Document Version
@@ -57,7 +67,7 @@ Two distinct versions MUST be distinguished: the version of **this template**, a
 | Version | Value |
 |---|---|
 | Template version — this document, as published by CMTA; pre-filled, MUST NOT be modified by the author of an assessment | `v0.4.0` |
-| Assessment version — the filled document, set by its author | `v0.1.0` |
+| Assessment version — the filled document, set by its author | `v0.2.0` |
 
 > Every assessment MUST fill this table, so that it records both the template it originates from and its own version. Only the second row is for the author to complete: the template version above is pre-filled and MUST be carried over unchanged, since an assessment is produced by filling a copy of this document and the value above **is** the version it was filled from.
 >
@@ -83,14 +93,18 @@ This section identifies the implementation being assessed. It MUST be completed 
 | Implementation language | Rust (`no_std`), compiled to WebAssembly, on `soroban-sdk` 28.x |
 | Implementation version | `0.1.0`, as returned by `version()` (criterion 6) |
 | Source repository and commit | The repository this document is in, at the commit that contains it |
-| Assessment date | 2026-12-18 |
-| Assessed by | tokenforge GmbH, the implementer: a self-assessment, submitted for review by CMTA |
+| Assessment date | 2026-12-29 |
+| Assessed by | CMTA maintainer and tokenforge GmbH, the implementer. Not yet reviewed by the CMTA Technical Committee |
 
 The *Implementation version* is the version of the token implementation itself, as returned by criterion 6 when that criterion is supported. It is neither the assessment version nor the template version.
 
 **Assessment.** **Three variants, one document.** The token ships as three variants, following CMTAT Solidity's own Light, Standard and Debt split; they are three builds of one Rust library, selected by Cargo features. The template has one *Present* column, so each answer in it is for **Standard+Debt**, the fullest variant. Where Light or Standard answers differently, the *Implementation details* cell says so first, in bold. The [Summary](#summary) gives a compliance table for each variant.
 
-**The evidence.** Every criterion below is backed by tests in the repository: a conformance suite indexed by the specification's item numbers (1–42), the ported CMTAT Solidity test suite, and unit tests. `docs/conformance.md` maps each specification item to its tests and to its criterion ID. On Stellar testnet, two scenarios have been run against all three variants, and their records are in `tools/cli/runs/` (`docs/runbook.md`, appendix). `scripts/run-record-status.sh --require-current` checks that every wasm hash in the newest record of each reproduces from this source. Every exported function of each variant is listed in `docs/abi/{light,standard,standard-debt}.abi`, which the repository's check script (`scripts/check.sh`) verifies against the compiled contracts.
+**The evidence.** Every criterion below is backed by tests in the repository: a conformance suite indexed by the specification's item numbers (1–42), the ported CMTAT Solidity test suite, and unit tests. `docs/conformance.md` maps each specification item to its tests and to its criterion ID.
+
+**Testnet records.** On Stellar testnet, two scenarios have been run against all three variants, and their records are in `tools/cli/runs/` (`docs/runbook.md`, appendix). `scripts/run-record-status.sh` compares the wasm hashes in those records with the ones built from this source. At the assessment date, the token (in each variant), the whitelist rule, the conditional-transfer rule, the distribution vault and the `permission55` adapter match. The snapshot engine, the rule engine and the document registry do not: the bytecode recorded in the runs of 2026-12-22 differs from the one built here. The `happy-path` scenario has to be run again on testnet for the records to cover them.
+
+**Exported interface.** Every exported function of each variant is listed in `docs/abi/{light,standard,standard-debt}.abi`, which the repository's check script (`scripts/check.sh`) verifies against the compiled contracts.
 
 **Where the implementation differs from CMTAT Solidity**, the difference is recorded in `docs/reference-divergence.md` with its reason. The entries are cited below as D-*n*.
 
@@ -184,13 +198,19 @@ flowchart LR
 
 Stellar is a public, permissionless ledger. Its validators agree on each ledger with the Stellar Consensus Protocol, a federated Byzantine agreement, and close a new ledger about every five seconds. Once a ledger closes, the transactions in it are final; there are no forks to reorganise them. Anyone may submit a transaction to a validator, and the network's protocol settings (resource limits, fees, rent) change only by validator vote.
 
-A holder is an address. An account address (`G…`) is an Ed25519 public key, a contract address (`C…`) identifies a contract, and a muxed address (`M…`) is an account address carrying a 64-bit sub-account id, which exchanges use for customer deposits. Since protocol 20, Stellar runs smart contracts on **Soroban**: WebAssembly contracts whose state is kept in ledger entries owned by the contract. A Stellar token can be a *classic asset*, issued by an account and held through trustlines, or the state of a Soroban contract. **This token is a Soroban contract.** Its balances are contract data entries keyed by the holder's address, and it does not use a classic asset or its Stellar Asset Contract.
+A holder is an address. An account address (`G…`) is an Ed25519 public key, a contract address (`C…`) identifies a contract, and a muxed address (`M…`) is an account address carrying a 64-bit sub-account id, which exchanges use for customer deposits.
+
+Since protocol 20, Stellar runs smart contracts on **Soroban**: WebAssembly contracts whose state is kept in ledger entries owned by the contract. A Stellar token can be a *classic asset*, issued by an account and held through trustlines, or the state of a Soroban contract. **This token is a Soroban contract.** Its balances are contract data entries keyed by the holder's address, and it does not use a classic asset or its Stellar Asset Contract.
 
 A transfer is a transaction that invokes the token's `transfer` function. The holder authorises it by signing an authorisation entry for that exact call, which the contract verifies with `require_auth`. The transaction's source account, which pays the fees, may be someone else. The contract runs its checks and updates the two balance entries, and the call either completes or fails as a whole.
 
 Two differences from an EVM ledger recur in the criteria:
 
-- **State expires unless kept alive.** Every Soroban ledger entry has a time to live. A persistent entry nobody extends is archived: it is not deleted, any account may restore it by paying for the restore, and a transaction cannot use it until it is restored. The token extends an entry whenever a successful call reads or writes it, so a dormant holder's balance, freeze, frozen amount and role grants archive 90–120 days after their last use and are restored on next use. The distribution vault's exclusion flags (criterion 39) archive the same way, 120 days after they were set or last read. On-chain this fails closed: an archived freeze still stops its holder's transfers, and no balance or grant is lost. Off-chain, an archived entry on testnet was still readable, and simulated without a restore, about 63 days past its time to live; full eviction has not been observed. This bears on criteria 8, 21, 25 and 39. The operator keeps the contracts' code and instances, the snapshot history, the token's role grants (criterion 31) and the freezes of the addresses in its account index (criteria 21 and 25) alive with `cmtat-cli refresh` (`docs/runbook.md` §1 and §2); it does not extend balances. Restoring a large code entry needs a fee-bumped transaction only if its rent exceeds a plain transaction's fee field. At mainnet's rate read on 2026-10-14, extending any of these contracts' code to 120 days stayed below that field. A restore pays for the same 120 days, but no restore above the field has been observed (`docs/runbook.md` §1, `docs/security-notes.md` SN-23).
+- **State expires unless kept alive.** Every Soroban ledger entry has a time to live. If no one extends a persistent entry, it is archived: it is not deleted, any account may restore it by paying for the restore, and a transaction cannot use it until it is restored. The token extends an entry whenever a successful call reads or writes it, so a dormant holder's balance, freeze, frozen amount and role grants archive 90–120 days after their last use and are restored on next use. The distribution vault's exclusion flags (criterion 39) archive the same way, 120 days after they were set or last read. This bears on criteria 8, 21, 25 and 39.
+  - **On-chain, this fails closed:** an archived freeze still stops its holder's transfers, and no balance or grant is lost.
+  - **Off-chain,** an archived entry on testnet was still readable, and simulated without a restore, about 63 days past its time to live; full eviction has not been observed.
+  - **Upkeep.** The operator keeps the contracts' code and instances, the snapshot history, the token's role grants (criterion 31) and the freezes of the addresses in its account index (criteria 21 and 25) alive with `cmtat-cli refresh` (`docs/runbook.md` §1 and §2); it does not extend balances.
+  - **Cost of a restore.** Restoring a large code entry needs a fee-bumped transaction only if its rent exceeds a plain transaction's fee field. At mainnet's rate read on 2026-10-14, extending any of these contracts' code to 120 days stayed below that field. A restore pays for the same 120 days, but no restore above the field has been observed (`docs/runbook.md` §1, `docs/security-notes.md` SN-23).
 - **There is no zero address.** Soroban's `Address` has no null value, so mint and burn are separate operations rather than transfers from or to `address(0)`, and an unset reference is an `Option`.
 
 **Details**
@@ -226,7 +246,15 @@ Two differences from an EVM ledger recur in the criteria:
 
 A Soroban contract is WebAssembly code uploaded once and instantiated with a constructor; the instance has its own address and its own storage. Storage comes in three kinds: *instance* storage, read on every call and used here for the token's attributes, configuration and pause and deactivation flags; *persistent* entries, used for each holder's balance, freeze status, frozen amount, allowances and role grants; and *temporary* entries, not used for token state.
 
-**As in CMTAT Solidity, one contract holds the balances and enforces the roles**: the token, built in one of three variants. The other contracts are optional and attached by the issuer: the **snapshot engine** (criteria 32–37, CMTA's `SnapshotEngine`), the **rule engine** with its **whitelist** and **conditional-transfer** rules (criteria 26–28, CMTA's `RuleEngine` and `Rules`), the **distribution vault** (criteria 38–43, after CMTA's `IncomeVault`), the **document registry** (ERC-1643), and the **p55-adapter**, which lets a `permission55` contract act as the token's role provider. A holder or an issuer calls the token directly; the token checks the caller's authorisation with `require_auth`, then the role, then the operation's guards in a fixed order (see [Conclusion](#conclusion)), and only then changes state, calling the attached engines in the same transaction.
+**As in CMTAT Solidity, one contract holds the balances and enforces the roles**: the token, built in one of three variants. The other contracts are optional and attached by the issuer:
+
+- the **snapshot engine**, after CMTA's `SnapshotEngine` (criteria 32–37);
+- the **rule engine** with its **whitelist** and **conditional-transfer** rules, after CMTA's `RuleEngine` and `Rules` (criteria 26–28);
+- the **distribution vault**, after CMTA's `IncomeVault` (criteria 38–43);
+- the **document registry** (ERC-1643);
+- the **p55-adapter**, which lets a `permission55` contract act as the token's role provider.
+
+A holder or an issuer calls the token directly; the token checks the caller's authorisation with `require_auth`, then the role, then the operation's guards in a fixed order (see [Conclusion](#conclusion)), and only then changes state, calling the attached engines in the same transaction.
 
 The token relies on the ledger for signature verification, multi-signature and fee payment, and uses none of its native asset features. The distribution vault pays in any SEP-41 token, which may be a classic asset through its Stellar Asset Contract. Where CMTAT Solidity composes modules through inheritance, the Rust code composes them as functions selected at build time; the behaviour is taken from CMTAT Solidity, the structure is not (D-0, D-1).
 
@@ -237,8 +265,8 @@ The token relies on the ledger for signature verification, multi-signature and f
 | Execution environment | Virtual machine or runtime (for example SVM, Soroban, Move VM, Plutus, DAML/Canton), and the implementation language. | Soroban (WebAssembly). Rust, `no_std`, `soroban-sdk` 28.x, built with a pinned `stellar contract build` and a committed `Cargo.lock`, so the deployed bytecode can be reproduced. |
 | Components | The contracts, programs or modules that make up the token, and how they are linked (single contract, composition, cross-contract calls, on-chain registry). | Ten deployables: the token in three variants, and seven companion contracts (snapshot engine, rule engine, whitelist rule, conditional-transfer rule, distribution vault, document registry, `permission55` adapter). They are linked by cross-contract calls to addresses the issuer sets. |
 | Token state location | Where balances, supply, roles and attributes are stored (contract storage, per-holder accounts, native ledger entries). | In the token contract's storage: attributes, configuration, supply and flags in instance storage; balances, freezes, frozen amounts, allowances and role grants in persistent entries per holder. Snapshots live in the snapshot engine's storage, distributions in the vault's. |
-| External dependencies | Libraries, standards and external contracts relied upon (for example a rule engine, a snapshot engine, an oracle, a bridge). | `soroban-sdk` only, as a library. Code adapted from OpenZeppelin `stellar-contracts` (MIT) is attributed in the source. Standards followed: SEP-41 (token interface), OpenZeppelin's RWA token signatures where SEP-41 does not govern, ERC-1643 (documents). Optional external contracts as listed above; no oracle and no bridge. |
-| Deployment and ownership | How the token is deployed, which account controls it after deployment, and how administrative rights are transferred. | Uploaded and instantiated from a wasm hash, by stellar-cli's `contract deploy`; the repository itself deploys only in `cmtat-cli`'s test scenarios and archival probe, on testnet and local networks. The constructor sets the admin, an optional role provider, the attributes and the issuer settings. The admin is handed over in two steps with an expiry (`transfer_admin_role`, `accept_admin_transfer`), and can be renounced. |
+| External dependencies | Libraries, standards and external contracts relied upon (for example a rule engine, a snapshot engine, an oracle, a bridge). | `soroban-sdk` only, as a library. No OpenZeppelin crate is linked (D-71); code adapted from its `stellar-contracts` (MIT) is attributed in the source. Standards followed: SEP-41 (token interface), OpenZeppelin's RWA token signatures where SEP-41 does not govern, ERC-1643 (documents). Optional external contracts as listed above; no oracle and no bridge. |
+| Deployment and ownership | How the token is deployed, which account controls it after deployment, and how administrative rights are transferred. | Uploaded and instantiated from a wasm hash, by stellar-cli's `contract deploy`. The repository gives a deployment guide (`docs/deployment.md`) and an example script, which uses a local network by default, testnet on request, and mainnet after a typed confirmation. The constructor sets the admin, an optional role provider, the attributes and the issuer settings. The admin is handed over in two steps with an expiry (`transfer_admin_role`, `accept_admin_transfer`), and can be renounced. |
 | Upgradeability | Immutable, proxy, native code upgrade, or redeployment with migration; who can upgrade, and under which control. | The token: native code upgrade, `upgrade(new_wasm_hash, operator)`, which keeps the address and the storage. Admin only, and refused once the token is deactivated (D-6). The companion contracts are immutable and are replaced by redeployment. |
 
 ### Layer of each CMTAT module
@@ -267,7 +295,9 @@ The token relies on the ledger for signature verification, multi-signature and f
 - **The distribution vault is a contract here.** CMTAT Solidity has no dividend module; the vault follows CMTA's `IncomeVault` prototype.
 - **Roles can come from an external provider.** With none attached, the token keeps its own role grants, as CMTAT Solidity does; with one attached, grants are managed on the provider, and the token answers role queries from it (D-11).
 
-**Trust assumptions.** The issuer's admin controls the token, including upgrades until deactivation. The ledger's validators are trusted to order and finalise transactions, not with any token authority. Every contract is deployed from a wasm hash: since protocol 28 a contract can also be deployed from an *executable reference* whose owner can replace its code without calling it, and a token deployed that way would not be protected by deactivation or by the admin-only upgrade. stellar-cli's `contract deploy` and `cmtat-cli`'s scenarios deploy from wasm hashes, and `cmtat-cli status` and `refresh` report any contract whose executable is neither a wasm hash nor a Stellar Asset Contract, among those they reach from the token or are named with `--engine` or `--contract`, unless the operator has accepted that exact reference; the distribution vault is checked only when named (`docs/security-notes.md` TA-6).
+**Trust assumptions.** The issuer's admin controls the token, including upgrades until deactivation. The ledger's validators are trusted to order and finalise transactions, not with any token authority.
+
+Every contract is deployed from a wasm hash: since protocol 28 a contract can also be deployed from an *executable reference* whose owner can replace its code without calling it, and a token deployed that way would not be protected by deactivation or by the admin-only upgrade. stellar-cli's `contract deploy` and `cmtat-cli`'s scenarios deploy from wasm hashes, and `cmtat-cli status` and `refresh` report any contract whose executable is neither a wasm hash nor a Stellar Asset Contract, among those they reach from the token or are named with `--engine` or `--contract`, unless the operator has accepted that exact reference; the distribution vault is checked only when named (`docs/security-notes.md` TA-6).
 
 ## Summary
 
@@ -350,8 +380,13 @@ The table above is for **Standard+Debt**, whose answers fill the tables below. T
 
 **No variant answers `n` on a mandatory criterion; each answers criterion 17 `partial`, justified first below.** Four mandatory answers carry a note a reviewer should read:
 
-- *Criterion 17 (Deactivate contract) — `partial`.* Deactivation is permanent for a token deployed from a wasm hash, which is how stellar-cli's `contract deploy` deploys (see the trust assumptions under [Architecture](#architecture)), publicly readable, and blocks mint, burn, transfer, unpause and upgrade. It does not block the forced operations: the admin, which holds every role, and any holder of the `forced_transfer` role can still cancel tokens with `forced_burn`, where functionality 9 says "Once the contract is deactivated, the issuer can no longer create or cancel tokens". That is the part not covered. They can also still move tokens with `forced_transfer`, which functionality 9 does not mention; both survive deactivation (D-7), and the question to CMTA covers both. CMTAT Solidity behaves the same way for its admin: its `forcedBurn` and `forcedTransfer` require `DEFAULT_ADMIN_ROLE`, and `_forcedTransfer` deliberately skips the pause and deactivation checks (ERC-8343), so read strictly, the same answer applies to it. Here the power can reach further, since `forced_transfer` can be granted to others (D-18); an issuer who wants the reference's arrangement grants it to no one but the admin. Whether CMTA reads that sentence strictly, and whether tokens must be cancelled before or during deactivation, which neither implementation enforces, are open with CMTA.
-- *Criterion 21 (Know frozen status) — `y`.* `is_frozen` is public. A freeze is a persistent entry and archives like a balance (see [Underlying ledger](#underlying-ledger)), but its holder's activity does not keep it alive, since every transfer of a frozen holder fails; a submitted `is_frozen` call extends it, so anyone can, at the cost of a transaction. The operator keeps freezes alive with `cmtat-cli refresh`, which extends the freeze entries of every address the operator's account index has seen in a freeze event and of every holder it lists; the index has to be kept current from the token's deployment, since nothing on-chain lists frozen addresses (`docs/runbook.md` §1). A freeze nobody keeps alive archives 90–120 days after it was set, and many freezes last longer. On-chain the address stays frozen, and any person can still determine the status, by restoring the entry, which anyone may do, and, as observed on testnet so far, by reading the archived entry directly. Whether that suffices for a freeze outside the operator's index, or one the operator does not refresh, is open with CMTA.
+- *Criterion 17 (Deactivate contract) — `partial`.* Deactivation is permanent for a token deployed from a wasm hash, which is how stellar-cli's `contract deploy` deploys (see the trust assumptions under [Architecture](#architecture)), publicly readable, and blocks mint, burn, transfer, unpause and upgrade. It does not block the forced operations: the admin, which holds every role, and any holder of the `forced_transfer` role can still cancel tokens with `forced_burn`. This is the part not covered, since functionality 9 says "Once the contract is deactivated, the issuer can no longer create or cancel tokens". They can also still move tokens with `forced_transfer`, which functionality 9 does not mention; both survive deactivation (D-7), and the question to CMTA covers both.
+  - **Compared with CMTAT Solidity.** CMTAT Solidity behaves the same way for its admin: its `forcedBurn` and `forcedTransfer` require `DEFAULT_ADMIN_ROLE`, and `_forcedTransfer` deliberately skips the pause and deactivation checks (ERC-8343), so read strictly, the same answer applies to it. Here the power can reach further, since `forced_transfer` can be granted to others (D-18); an issuer who wants the reference's arrangement grants it to no one but the admin.
+  - **Open with CMTA:** whether CMTA reads that sentence strictly, and whether tokens must be cancelled before or during deactivation, which neither implementation enforces.
+- *Criterion 21 (Know frozen status) — `y`.* `is_frozen` is public. A freeze is a persistent entry and archives like a balance (see [Underlying ledger](#underlying-ledger)), but its holder's activity does not keep it alive, since every transfer of a frozen holder fails; a submitted `is_frozen` call extends it, so anyone can, at the cost of a transaction.
+  - **Upkeep.** The operator keeps freezes alive with `cmtat-cli refresh`, which extends the freeze entries of every address the operator's account index has seen in a freeze event and of every holder it lists; the index has to be kept current from the token's deployment, since nothing on-chain lists frozen addresses (`docs/runbook.md` §1).
+  - **If a freeze archives.** A freeze that is not kept alive archives 90–120 days after it was set, and many freezes last longer. On-chain the address stays frozen, and any person can still determine the status, by restoring the entry, which anyone may do, and, as observed on testnet so far, by reading the archived entry directly.
+  - **Open with CMTA:** whether that suffices for a freeze outside the operator's index, or one the operator does not refresh.
 - *Criterion 14 (Pause tokens) — `y`.* Whether mint and the issuer's burns stop while paused is set by the issuer at deployment, with no default (functionality 6 leaves the choice to the issuer); with both settings off, as in the repository's test deployments, they continue, as in CMTAT Solidity. The SEP-41 `burn` and `burn_from` stop whenever the token is paused, following CMTAT Solidity's `whenNotPaused` on `burn(uint256)` and `burnFrom`. Whether functionality 6's delegation also covers those paths is open with CMTA.
 - *Criterion 11 (Cancel tokens) — `y`.* The SEP-41 `burn` keeps its holder-authorised signature but refuses a holder the issuer has not authorised; see the [Token module](#token-module) note.
 
@@ -359,7 +394,9 @@ The table above is for **Standard+Debt**, whose answers fill the tables below. T
 
 **Optional answers that rest on readings open with CMTA:**
 
-- *Criterion 39 (Distribution set eligibility) — `y` in every variant.* Any number of accounts can be excluded. The flag is read at each payout, and each share is computed against the snapshot's whole supply, so an excluded holder's share stays in the vault: paid if the holder is re-admitted while the claim window is open, swept by `reclaim` after it. Functionalities 28-30 name no time for the flag, nor whether it is per address or per distribution, and functionality 29's "to token holders flagged as eligible" can also be read as shrinking the denominator to the eligible holders. CMTA's `IncomeVault` makes the same choices, and its amendment C-4 (`CMTA/IncomeVault` `doc/cmtat-standard/CMTAT-Distribution-Amendments.md`) lists the timing and per-address questions as open; we list all three (`docs/open-questions.md`). `IncomeVault`'s own coverage table rates functionality 28 ◑, "different mechanism", because it has no eligibility flag, only an address freeze evaluated at payout. Ours has a stored flag per address, set and read as functionality 28 describes, so we answer `y`; the readings it rests on are what is open. One limit follows from the flag being per address: one distribution cannot be withheld from a holder while another is paid, where their claim windows overlap. Whether a withheld share may go to the issuer after the window is a legal question for the issuer.
+- *Criterion 39 (Distribution set eligibility) — `y` in every variant.* Any number of accounts can be excluded. The flag is read at each payout, and each share is computed against the snapshot's whole supply, so an excluded holder's share stays in the vault: paid if the holder is re-admitted while the claim window is open, swept by `reclaim` after it.
+  - **Open readings.** Functionalities 28-30 name no time for the flag, nor whether it is per address or per distribution, and functionality 29's "to token holders flagged as eligible" can also be read as shrinking the denominator to the eligible holders. CMTA's `IncomeVault` makes the same choices, and its amendment C-4 (`CMTA/IncomeVault` `doc/cmtat-standard/CMTAT-Distribution-Amendments.md`) lists the timing and per-address questions as open; we list all three (`docs/open-questions.md`). `IncomeVault`'s own coverage table rates functionality 28 ◑, "different mechanism", because it has no eligibility flag, only an address freeze evaluated at payout. Ours has a stored flag per address, set and read as functionality 28 describes, so we answer `y`; the readings it rests on are what is open.
+  - **Limit.** One limit follows from the flag being per address: one distribution cannot be withheld from a holder while another is paid, where their claim windows overlap. Whether a withheld share may go to the issuer after the window is a legal question for the issuer.
 - *Criterion 42 (Distribution schedule) — `y` in every variant.* `schedule_distributions` defines a schedule from dates and amounts the issuer supplies, and functionality 31's "based on the token attributes" is read as the issuer's obligation: the debt attributes a derivation would need are free text, as in CMTAT Solidity's `ICMTATDebt`, and Light and Standard carry none. Whether functionality 31 requires the contract to derive the schedule is open with CMTA; if it does, criterion 42 is `partial` in every variant, and each table above moves one optional answer from `y` to `partial`.
 - *Criterion 32 (Schedule a snapshot) — `y`.* `schedule_snapshot` keeps functionality 15's order; `schedule_snapshot_not_optimized`, carried as in CMTAT Solidity, inserts between pending snapshots. Whether the ordering constraint also binds it is open with CMTA; if it does, the remedy is removing that function.
 - *Criterion 37 (Snapshot balance) — `y`.* A snapshot records the total balance, partially frozen tokens included, which the pro-rata arithmetic of a distribution needs. Functionality 20 does not state the basis, and the question is open with CMTA.
@@ -514,7 +551,9 @@ Deactivating blocks the admin-only `upgrade` (D-6). CMTAT Solidity's upgradeable
 
 The token's roles are `minter`, `burner`, `burner_from`, `burner_self`, `pauser`, `enforcer`, `erc20_enforcer`, `forced_transfer`, `snapshooter`, `debt`, `document`, `extra_information` and `rule_engine_manager`, named after CMTAT Solidity's role constants where one exists. A variant accepts the names of the roles it checks: Light 9, Standard 12, Standard+Debt 13.
 
-Optionally, an issuer attaches a role provider, `permission55`, through `p55-adapter`; grants are then managed there, and the token answers `has_role` from it (D-11). The companion contracts each carry their own owner and optional provider, so the snapshot, rule and vault roles are held on those contracts, as CMTA's `SnapshotEngine` declares `SNAPSHOOTER_ROLE` on the engine. Unlike the token, a companion contract keeps no role grants of its own: without a provider, its owner holds every role, and delegating one requires `permission55`. The snapshot engine, the rule engine and the vault can attach it later; the two rules take their owner and provider at construction and cannot change either, so delegating, for example, whitelist management to a compliance officer needs the rule deployed with `permission55` attached, or deployed again. CMTA's engines and rules, in their `AccessControl` deployments, grant roles themselves.
+Optionally, an issuer attaches a role provider, `permission55`, through `p55-adapter`; grants are then managed there, and the token answers `has_role` from it (D-11).
+
+The companion contracts each carry their own owner and optional provider, so the snapshot, rule and vault roles are held on those contracts, as CMTA's `SnapshotEngine` declares `SNAPSHOOTER_ROLE` on the engine. Unlike the token, a companion contract keeps no role grants of its own: without a provider, its owner holds every role, and delegating one requires `permission55`. The snapshot engine, the rule engine and the vault can attach it later. The two rules take their owner and provider at construction and cannot change either, so delegating, for example, whitelist management to a compliance officer needs the rule deployed with `permission55` attached, or deployed again. CMTA's engines and rules, in their `AccessControl` deployments, grant roles themselves.
 
 #### Snapshot (optional)
 | ID | Requirement | CMTAT Solidity corresponding feature | Access Control (CMTAT Solidity) | Notes | Present in implementation being approved (`y/partial/n`) | Access Control (implementation being approved) | Implementation details |
@@ -640,7 +679,9 @@ Mint and burn use the same path with one party missing — a mint is a movement 
 
 **Assessment.** Two rules ship, each a separate contract: the whitelist and the conditional transfer. They are registered in `rule-engine`, at most ten by default (CMTA's own cap, settable), and the token calls the engine on every transfer, mint and burn, after its own checks. The engine asks each rule in registration order; the first refusal aborts the transaction with the token error `TransferRejectedByRuleEngine`, and the token's read-only `can_transfer` returns `false` for the same case. The engine then notifies each rule, which records state and refuses nothing on policy grounds (D-24). Forced operations are not gated by the rules, as in CMTAT Solidity, where they bypass the rule engine; the rules are notified of them, and a failure in that notification, whether of a rule or of the engine itself, is ignored. An engine that has unbound the token therefore stops every ordinary operation until `rule_engine_manager` detaches or replaces it, but not a forced one.
 
-**Fail behaviour.** With no rule engine attached, the token applies no restriction beyond its own (fail-open, as CMTAT Solidity with no engine). A rule that has no engine bound as its caller aborts every notification (`ExecutorNotSet`), so every non-forced operation fails (fail-closed), although the token's read-only `can_transfer` still answers `true`; an empty whitelist refuses every transfer. Neither rule reads an external data source. The rule set is the issuer's composition: every catalogue restriction marked `n` above can be added as a further rule contract without changing the token.
+**Fail behaviour.** With no rule engine attached, the token applies no restriction beyond its own (fail-open, as CMTAT Solidity with no engine).
+
+A rule that has no engine bound as its caller aborts every notification (`ExecutorNotSet`), so every non-forced operation fails (fail-closed), although the token's read-only `can_transfer` still answers `true`; an empty whitelist refuses every transfer. Neither rule reads an external data source. The rule set is the issuer's composition: every catalogue restriction marked `n` above can be added as a further rule contract without changing the token.
 
 ### Version
 
@@ -771,7 +812,9 @@ An implementation that does **not** provide dedicated cross-chain entry points, 
 > - CMTAT Solidity also exposes self-`burn` (guarded by `BURNER_SELF_ROLE`) alongside bridging, likewise role-restricted and blocked while paused.
 > - This subsection can be used to detail whether and how the implementation being approved supports bridging, which standard(s) or bridge(s) it targets, and the trust/role model applied to the bridge on the target chain. For non-EVM blockchains, ERC-7802 and CCIP may not be directly applicable; an equivalent burn-and-mint bridge model MAY be documented instead.
 
-**Assessment.** No bridge is supported, and no dedicated cross-chain entry point exists (D-63). A bridge that holds `burner_from` and `minter` could reuse `burn_from` and `mint`: `burn_from` then stops while paused and enforces the freeze, partial freeze and rule engine, as for any burn; `mint` continues while paused unless the issuer set `pause_affects_mint`, and enforces the freeze on the recipient and the rule engine. An issuer planning such a use SHOULD set `pause_affects_mint`, as the guidance above recommends; the setting applies to every mint and is fixed at deployment.
+**Assessment.** No bridge is supported, and no dedicated cross-chain entry point exists (D-63).
+
+A bridge that holds `burner_from` and `minter` could reuse `burn_from` and `mint`: `burn_from` then stops while paused and enforces the freeze, partial freeze and rule engine, as for any burn; `mint` continues while paused unless the issuer set `pause_affects_mint`, and enforces the freeze on the recipient and the rule engine. An issuer planning such a use SHOULD set `pause_affects_mint`, as the guidance above recommends; the setting applies to every mint and is fixed at deployment.
 
 ### Privacy and Confidentiality
 
@@ -860,11 +903,19 @@ One Stellar-specific point: a persistent entry that is archived can no longer be
 
 **Token model and architecture.** The token is a Soroban smart contract on Stellar, not a native Stellar asset. It implements SEP-41, Stellar's token interface, and CMTAT's functions beside it. Balances are signed 128-bit integers in one persistent ledger entry per holder; the total supply and the decimals, set at deployment (0 in the repository's test deployments) and fixed afterwards, are in the contract's instance storage. It ships in three variants, Light, Standard and Standard+Debt, matching CMTAT Solidity's, and optional companion contracts provide the snapshot engine, the rule engine and its rules, the distribution vault, the document registry and an external role provider. They are linked by cross-contract calls to addresses the issuer sets.
 
-**Access control model.** One admin address, set at deployment, holds every role, as `DEFAULT_ADMIN_ROLE` does in CMTAT Solidity. It grants and revokes the token's thirteen roles (Light checks nine, Standard twelve), named after CMTAT Solidity's role constants where one exists (`forced_transfer` and `rule_engine_manager` have none), and can delegate a role's administration through a role admin. The admin is handed over in two steps with an expiry, or renounced. Alternatively, an external `permission55` provider manages the grants. The companion contracts carry their own owners, handed over in two steps with an expiry as the token's admin is, and roles.
+**Access control model.** One admin address, set at deployment, holds every role, as `DEFAULT_ADMIN_ROLE` does in CMTAT Solidity. It grants and revokes the token's thirteen roles (Light checks nine, Standard twelve), named after CMTAT Solidity's role constants where one exists (`forced_transfer` and `rule_engine_manager` have none), and can delegate a role's administration through a role admin. The admin is handed over in two steps with an expiry, or renounced. Alternatively, an external `permission55` provider manages the grants. The companion contracts carry their own roles and their own owners, handed over in two steps with an expiry as the token's admin is.
 
 **Transfer control flow.** In the token, then in the rule engine, in this order: the amount is not negative; where a partial freeze exists, the sender's active balance (balance less partially frozen tokens) covers it; the token is not deactivated; it is not paused; on `transfer_from`, the spender is not frozen; the sender is not frozen; the recipient is not frozen; the rule engine, if attached, accepts it. Then the rules are notified and `transfer_from` spends the allowance; the balance update then refuses an ordinary insufficient balance, the attached snapshot engine records the pre-transfer balances, and the balances change. All of it is one atomic transaction.
 
-**Issuance and cancellation.** `mint` and `batch_mint` (`minter`) create; `issuer_burn` and `batch_burn` (`burner`) cancel; `burn_from` cancels with the holder's allowance by a `burner_from` spender; `burn` cancels a holder's own tokens only with `burner_self` or `allow_self_burn`. None of these reaches a frozen address. Mint and the issuer's burns continue while paused unless the issuer chose otherwise; the SEP-41 `burn` and `burn_from` stop. `forced_transfer` and `forced_burn` (`forced_transfer`) ignore pause, freeze and deactivation, as in CMTAT Solidity; on Light, `forced_burn` requires a frozen address, as CMTAT Light's `forcedBurn` does.
+**Issuance and cancellation.** The functions, and the role each requires:
+
+- `mint` and `batch_mint` create tokens, with the `minter` role;
+- `issuer_burn` and `batch_burn` cancel tokens, with the `burner` role;
+- `burn_from` cancels with the holder's allowance, by a spender with the `burner_from` role;
+- `burn` cancels a holder's own tokens, only with the `burner_self` role or `allow_self_burn`;
+- `forced_transfer` and `forced_burn` require the `forced_transfer` role.
+
+The first four refuse a frozen address. Mint and the issuer's burns continue while paused unless the issuer chose otherwise; the SEP-41 `burn` and `burn_from` stop. `forced_transfer` and `forced_burn` ignore pause, freeze and deactivation, as in CMTAT Solidity; on Light, `forced_burn` requires a frozen address, as CMTAT Light's `forcedBurn` does.
 
 **Data and metadata storage.** On-chain, in the token's instance storage: `terms` as a name, URI, 32-byte hash of the off-chain document and last-modified time; `token_id`, `information` and `meta_data` as strings; the debt attributes and credit events as structures following `ICMTATDebt` and `ICMTATCreditEvents`. Every string is capped at 300 bytes. Further documents are held by the ERC-1643 document registry.
 
@@ -872,7 +923,7 @@ One Stellar-specific point: a persistent entry that is archived can no longer be
 
 | Difference | Reason |
 | --- | --- |
-| An issuer may open self-burn to every holder with `allow_self_burn`, fixed at deployment; CMTAT Solidity has no such setting | The specification permits holder cancellation where the issuer's legal context allows it (functionality 41) |
+| An issuer may open self-burn to every holder with `allow_self_burn`, fixed at deployment; CMTAT Solidity has no such setting | The specification allows holders to cancel their own tokens (functionality 41), and CMTA's template accepts it where the legal or business context allows |
 | `forced_transfer` spends the from→to allowance as CMTAT Solidity does, but emits no allowance event (D-3) | SEP-41 has no such event, and its `approve` event would report a fresh approval |
 | The role-restricted burn is `issuer_burn` (D-17) | SEP-41 owns the name `burn` |
 | `forced_transfer` does not burn; `forced_burn` cancels, and exists in every variant (D-2) | Soroban has no zero address |
@@ -894,10 +945,253 @@ One Stellar-specific point: a persistent entry that is archived can no longer be
 
 **Known limitations.**
 
-- **Three questions are open with CMTA** on mandatory criteria: whether an archived freeze meets criterion 21, what functionality 9's deactivation sentences require (criterion 17), and whether functionality 6's delegation covers the SEP-41 burn paths (criterion 14). Five more bear on optional criteria 32, 37, 38, 39 and 42. Two of them would make an answer `partial`: whether functionality 31 requires the contract to derive a distribution schedule from the token's attributes (criterion 42, every variant), and whether a distribution on a debt token must settle in its currency of payments (criterion 38, Standard+Debt). They are explained in the [Summary](#summary).
+- **Three questions are open with CMTA** on mandatory criteria. Five more bear on optional criteria 32, 37, 38, 39 and 42, and two of those would make an answer `partial`. All are explained in the [Summary](#summary).
+  - Criterion 21: whether an archived freeze meets it.
+  - Criterion 17: what functionality 9's deactivation sentences require.
+  - Criterion 14: whether functionality 6's delegation covers the SEP-41 burn paths.
+  - Criterion 42, `partial` in every variant if so: whether functionality 31 requires the contract to derive a distribution schedule from the token's attributes.
+  - Criterion 38, `partial` on Standard+Debt if so: whether a distribution on a debt token must settle in its currency of payments.
 - **Ledger entries must be kept alive.** Entries nobody uses archive after their time to live. The operator runs `cmtat-cli refresh` for the contracts, the snapshot history, the role grants and the freezes of the addresses in its account index, and any other archived entry is restored before it is used. Should rent rates rise so far that restoring a large code entry exceeds a plain transaction's fee field, it needs a fee-bumped transaction, which a wallet's automatic restore does not send (SN-23).
-- **Not built:** an issuer deployment command (an issuer deploys with stellar-cli's `contract deploy` and writes the constructor arguments; `cmtat-cli` deploys only in its test scenarios and archival probe), cross-chain bridging (D-63), an integrated allowlist variant, ERC-1404 restriction codes, the rules of CMTA's catalogue other than the whitelist and conditional transfer, the whitelist's optional spender check (D-30), an ERC-2771 forwarder, ERC-165 interface discovery, `snapshotInfoBatch` (D-41) and a holder registry (D-15).
+- **Not built:**
+  - an issuer deployment command in `cmtat-cli`: an issuer deploys with stellar-cli's `contract deploy`, following `docs/deployment.md` or adapting its example script;
+  - cross-chain bridging (D-63);
+  - an integrated allowlist variant;
+  - ERC-1404 restriction codes;
+  - the rules of CMTA's catalogue other than the whitelist and conditional transfer;
+  - the whitelist's optional spender check (D-30);
+  - an ERC-2771 forwarder;
+  - ERC-165 interface discovery;
+  - `snapshotInfoBatch` (D-41);
+  - a holder registry (D-15).
 - **No security audit** of this implementation has been performed yet.
+
+## Potential improvements to the CMTA standard
+
+**Assessment.** This section is not in CMTA's template: the author of the assessment added it. It lists points where the CMTAT Framework Functional Specifications (June 2026), or the assessment template, left a question open while this implementation was written for a ledger other than an EVM chain. The proposals change none of the answers above, and it is for CMTA to decide on them.
+
+CMTA already publishes its own list of suggested improvements with the template. Points on that list are not proposed again here: [Suggestions already published by CMTA](#suggestions-already-published-by-cmta) names the ones this implementation supports with evidence. Functionality numbers and pages are those of the June 2026 edition.
+
+### Overview of the proposals
+
+The table orders the proposals for the framework by priority. *High* marks a point that affects a mandatory functionality or can change who is paid; *medium*, a gap in an optional module; *low*, a clarification.
+
+| ID | Proposal | Functionality | Priority |
+|---|---|---|---|
+| P-1 | Keep recorded information available on ledgers that archive state | 2, 14, 19, 20 | High |
+| P-2 | Define which operations a freeze blocks | 12 | High |
+| P-3 | Say which cancellation paths the pause choice covers | 6, 41 | High |
+| P-4 | Make the code in force, and who can replace it, readable | none | High |
+| P-5 | Protect against the loss of the last administrator | 24–26 | High |
+| P-6 | Define the share of a holder excluded from a distribution | 28–30 | High |
+| P-7 | Make external modules identifiable, and define their replacement | 15–32 | High |
+| P-8 | Complete the partial freeze | 38–40 | Medium |
+| P-9 | Define the balance and the instant a snapshot records | 15, 17, 20 | Medium |
+| P-10 | Define the life of a transfer approval | 21, 22 | Medium |
+| P-11 | Say which restrictions an enforced transfer overrides | 37 | Medium |
+| P-12 | Add wallet recovery | none | Medium |
+| P-13 | Complete the delegated approval | 42 | Medium |
+| P-14 | Make credit events readable, dated and attributed | 33–36 | Medium |
+| P-15 | Say which attributes may change after issuance | attributes, page 8 | Medium |
+| P-16 | Publish test scenarios independent of any ledger | all | Medium |
+| P-17 | Define "ledger address" | 2, 3, 12 | Low |
+| P-18 | Require capacity limits to be published | 15, 31 | Low |
+
+### Proposals for the framework
+
+Each proposal gives the gap, what this implementation does, and a draft text that CMTA can adapt.
+
+#### P-1 — Information on ledgers that archive state
+
+- **Gap.** Functionalities 2, 14, 19 and 20 (pages 7, 9 and 10) assume that a recorded value stays readable. On Stellar, a ledger entry is archived when its lifetime is not extended, and it has to be restored before a contract can use it.
+- **Here.** A freeze is archived 90 to 120 days after it was last written or renewed. It still holds on the ledger, and the operator renews it with a maintenance command. Whether that satisfies criterion 21 is open with CMTA (`docs/open-questions.md`).
+- **Draft text:**
+
+> Where the ledger may archive or remove information that is not renewed, the implementation MUST state which information is concerned, who renews it and how a person can obtain it once archived. The archiving of a restriction, such as a freeze, MUST NOT lift that restriction.
+
+#### P-2 — Operations blocked by a freeze
+
+- **Gap.** Functionality 12 (page 9) blocks transfers "to or from a given address". It does not mention the creation of tokens on a frozen address, nor a frozen delegate moving the tokens of another holder. CMTA's suggestion 3.1 covers cancellation only.
+- **Here.** A freeze blocks all of these, as in CMTAT Solidity: transfers in both directions, creation on the address, ordinary cancellation from it, and its use as a delegate.
+- **Draft text:**
+
+> While an address is frozen, tokens MUST NOT be created on it, and it MUST NOT transfer tokens of another holder under a delegated approval. The implementation MUST document any operation that remains possible on a frozen address.
+
+#### P-3 — Cancellation paths and the pause
+
+- **Gap.** Functionality 6 (page 7) leaves to the issuer whether "token creation and deletion operations are also affected by the pause". A token can have several cancellation paths: by the issuer, by a delegate with the holder's approval, by the holder, or by enforcement. The sentence does not say whether the choice applies to each of them.
+- **Here.** The issuer chooses for its own cancellations. Those that the holder makes or approves always stop, and enforcement never does, as in CMTAT Solidity. CMTA's suggestion 4 asks for the choice to be documented and readable, but does not separate the paths.
+- **Draft text:**
+
+> Where an implementation offers several ways to cancel tokens, the documentation MUST state the effect of the pause on each of them. The choice of the issuer MAY be limited to the cancellations that the issuer itself performs.
+
+#### P-4 — Code in force and the right to replace it
+
+- **Gap.** Section 4.1 (page 13) presents upgradeability as specific to the Solidity implementation. No functionality lets a holder know whether the code can be replaced, by whom, or which code is in force. A version number does not answer this, because two different builds can return the same version.
+- **Here.** The administrator can replace the code, and a rule described as fixed at deployment, such as the number of decimals, holds only until then. On Stellar the ledger records the hash of the code. It also allows a contract to follow code controlled by another contract, which a holder can detect only by reading the contract's ledger entry.
+- **Draft text:**
+
+> **Know upgradeability**: any person may know whether the code that operates the token can be replaced, which account can replace it, and an identifier of the code in force, such as its hash. Where the code can be replaced, a parameter MUST NOT be presented as permanent without that reservation.
+
+#### P-5 — Loss of the last administrator
+
+- **Gap.** The Authorization module (functionalities 24–26, pages 10 and 11) does not say what happens when no account can administer the roles any more. CMTA's suggestion 5 adds the renunciation of a role and a two-step handover, and does not address the last administrator.
+- **Here.** The administrator can renounce, which makes the token impossible to upgrade. Without another role holder, it also makes mandatory functions such as creation, pause and freeze unavailable for good.
+- **Draft text:**
+
+> The issuer MUST remain able to perform the mandatory functionalities for as long as the token is in use. An implementation that allows the last administrator to renounce its role MUST document which functionalities then become unavailable.
+
+#### P-6 — Share of an excluded holder
+
+- **Gap.** Functionalities 28 to 30 (page 11) let the issuer exclude a holder from distributions. They do not say whether the shares are computed on the whole supply or on the eligible holders only, nor who receives the share of an excluded holder. The two methods pay different amounts to every other holder.
+- **Here.** Shares are computed on the whole supply. An excluded share stays in the vault: it is paid if the holder is admitted again before the deadline, and can be recovered by the issuer afterwards. The exclusion applies to every distribution of the vault.
+- **Related work.** Amendment C-4 (eligibility) of CMTA's IncomeVault asks when eligibility is evaluated, and whether it is set per address or per distribution. It does not raise the computation of the shares.
+- **Draft text:**
+
+> The implementation MUST state whether the share of a holder is computed on all the tokens in circulation at the record date or on the tokens of eligible holders only. It MUST also state what becomes of the share of a holder who is not eligible, and of a share that is not claimed.
+
+#### P-7 — External modules
+
+- **Gap.** Section 4.1 (page 13) describes engines, external contracts that carry optional modules. The framework does not say that a holder can know which engine is attached, nor what happens to recorded data when it is replaced. A snapshot engine that has been detached records nothing, and its answers can then be wrong without any error.
+- **Here.** The attached engine is readable. A snapshot engine can be replaced but not removed (D-53), and the token publishes the date since which it has been attached. The distribution vault refuses to pay if the engine was replaced after the record date (D-59). Without that check, a test paid addresses that held nothing at the record date.
+- **Draft text:**
+
+> Where a functionality is provided by a separate contract, any person may know which contract is attached and since when. The replacement of that contract MUST leave a record on the ledger. A distribution MUST NOT rely on a source of balances that was not recording at the record date.
+
+#### P-8 — Partial freeze
+
+- **Gap.** Functionality 38 (page 12) freezes part of a balance, and no functionality releases it, although functionality 13 exists for a full freeze. The text does not say what happens to the frozen part when an enforced transfer takes some of it, nor whether the frozen number may exceed the balance.
+- **Here.** A release function exists. An enforced transfer or cancellation uses the active balance first, then releases what it needs. The frozen number may exceed the balance, and the active balance is then zero, as in CMTAT Solidity.
+- **Draft text:**
+
+> **Partial unfreeze**: release all or part of the frozen balance of a token holder. The active balance is never negative: where the frozen number of tokens exceeds the balance, it is zero. The implementation MUST document the effect of an enforced transfer or cancellation on the frozen balance.
+
+#### P-9 — Balance and instant of a snapshot
+
+- **Gap.** Three points of the Snapshot module (page 10) can be read in two ways:
+  - functionality 20 does not say whether partially frozen tokens are included;
+  - nothing says whether a transfer made at exactly the snapshot time is included;
+  - functionalities 15 and 17 impose an order, which CMTAT Solidity's non-optimised schedule and unschedule functions do not follow.
+- **Here.** The total balance is recorded, frozen tokens included. A transfer at the snapshot time is excluded. Both non-optimised functions exist and change only future snapshots.
+- **Draft text:**
+
+> The snapshot balance includes tokens that are partially frozen. It is the balance before any transfer recorded at or after the snapshot time. An implementation MAY allow a snapshot to be inserted between two scheduled snapshots, or removed from between them, provided that no created snapshot is affected.
+
+#### P-10 — Life of a transfer approval
+
+- **Gap.** Functionalities 21 and 22 (page 10) define a request and its approval or rejection. They do not say how long an approval remains valid, whether it serves once, whether it can be withdrawn, or how the holder learns the result.
+- **Here.** The holder's request has a readable status. An approval covers one transfer of the exact amount, is consumed by it, and can be withdrawn. It has no expiry, and CMTAT Solidity's light conditional-transfer rule has none either.
+- **Draft text:**
+
+> The approval applies to one transfer, between the addresses and for the amount approved, unless the issuer states otherwise. The issuer MAY withdraw an approval that has not been used, and MAY limit its validity in time. The holder may know the status of the request.
+
+#### P-11 — Restrictions and enforced transfers
+
+- **Gap.** Functionality 37 (page 12) removes the need for the holder's consent. It does not say whether the transfer also overrides a pause, a freeze, a whitelist or a transfer rule. CMTA's suggestion 4 answers for deactivation only.
+- **Here.** An enforced transfer overrides all of them, as in CMTAT Solidity. The rules are informed of it but cannot refuse it, so tokens can be moved to an address that is not on the whitelist.
+- **Draft text:**
+
+> The implementation MUST state which restrictions an enforced transfer overrides. Where it can place tokens on an address that is frozen or not on the whitelist, the issuer MUST verify the recipient before the transfer.
+
+#### P-12 — Wallet recovery
+
+- **Gap.** A holder who loses access to an address has no functionality of the framework to rely on. Suggestion 3.2 of CMTA mentions the case as an example of a cancellation followed by a new issue, without defining what must follow the holder.
+- **Here.** One function moves the whole balance to the new address. A full freeze and a partial freeze follow the holder, so recovery cannot be used to escape either (D-64).
+- **Draft text:**
+
+> **Recover tokens**: transfer all the tokens recorded on an address that its holder can no longer use to another address of the same holder. Any freeze that applied to the former address, in full or in part, MUST apply to the new one. The issuer MUST verify the identity of the holder beforehand.
+
+#### P-13 — Delegated approval
+
+- **Gap.** Functionality 42 (page 12) grants a permission. The transfer by the delegate, the withdrawal of the permission and the reading of the remaining amount are not listed. The text does not say whether the same permission allows a delegate to cancel tokens under functionality 41.
+- **Here.** All three exist. Every approval carries an expiry, as Stellar's token interface requires. The same approval serves for a transfer and for a cancellation, and the cancellation also requires a role that the issuer grants.
+- **Draft text:**
+
+> The holder may withdraw or reduce the permission at any time, and any person entitled to read the balance may know the amount remaining. The permission MAY have an expiry. A permission to transfer does not by itself allow the delegate to cancel tokens.
+
+#### P-14 — Credit events
+
+- **Gap.** Functionalities 33 to 36 (pages 11 and 12) set a default flag, a redemption flag and a rating. No functionality lets a person read them. A rating is recorded without the agency, the date or the scale, and only one can be recorded. A default flag can be removed, whereas nothing is said about a redemption flag set by mistake.
+- **Here.** One public function returns the three values. As in CMTAT Solidity, the rating is one free-text field. The redemption flag can be reset.
+- **Draft text:**
+
+> **Know credit events**: any person may know whether the tokens are flagged as defaulted or redeemed, and their rating. A rating SHOULD be recorded with the agency that gave it and its date, and several ratings MAY be recorded. The implementation MUST state whether the redemption flag can be removed.
+
+#### P-15 — Changes to attributes
+
+- **Gap.** The attributes listed on page 8 have no rule on changes after issuance. CMTA's suggestion 6.2 covers the decimals only. A new name, identifier (ISIN) or reference to the terms can change which instrument the token appears to represent.
+- **Here.** The name, symbol, identifier and terms can be changed by an authorised role, with an event. The decimals cannot.
+- **Draft text:**
+
+> The implementation MUST state which attributes can be changed after issuance and by whom. Each change MUST leave a record on the ledger. The issuer SHOULD keep the earlier versions of the terms available to holders.
+
+#### P-16 — Test scenarios independent of the ledger
+
+- **Gap.** Each implementer translates the functionalities into tests alone. The same functionality can then be tested differently on two ledgers, and an assessor cannot compare the results.
+- **Here.** The conformance suite is organised by functionality number and written from the specification (`docs/conformance.md`). It could serve as a first input.
+- **Proposed addition.** An annex with, for each functionality, a starting state, an operation, the expected result and the cases that must be refused. For functionality 12: address A is frozen, a transfer from A is refused, a transfer to A is refused, and both succeed after the unfreeze.
+
+#### P-17 — Ledger address
+
+- **Gap.** The framework records tokens on a "ledger address" (functionality 3, page 7) and treats it as one holder. On some ledgers one address serves several customers, told apart by a sub-identifier or by the records of a custodian. A freeze or a snapshot then applies to all of them.
+- **Here.** Stellar's multiplexed addresses add such an identifier. The balance, the freeze and the snapshot are those of the underlying account, and the identifier appears only in the transfer event.
+- **Draft text:**
+
+> A ledger address is the smallest unit on which the token records a balance. Where one address may hold tokens for several persons, the implementation SHOULD state that a freeze, a snapshot or a distribution applies to the address as a whole.
+
+#### P-18 — Capacity limits
+
+- **Gap.** The framework does not ask for the limits within which a functionality works. An issuer can discover them only when a transaction fails.
+- **Here.** One call schedules at most 54 distribution payments, and the number of pending snapshots is limited to 100 by default. A bond with monthly coupons over five years needs 60 payments, and therefore two calls.
+- **Draft text:**
+
+> The implementation SHOULD publish the limits that apply to each functionality, such as the number of addresses in one operation or the number of scheduled snapshots, and how they were determined.
+
+### Suggestions already published by CMTA
+
+CMTA lists these improvements itself, in its suggestion document or in the amendments proposed by the IncomeVault project. The table gives what this implementation shows for each one, which may help CMTA to set priorities.
+
+| CMTA suggestion | Evidence from this implementation |
+|---|---|
+| Know version (suggestion 1) | `version()` in every variant. The hash of the code is still needed to identify a build (see P-4, code in force). |
+| Pre-flight query (suggestion 2.1) | Four read-only functions answer whether a transfer would be accepted. |
+| Restrictions on creation and cancellation (suggestion 2.2) | The rules are consulted on creation and cancellation as well as on transfers. |
+| Know whitelist status (suggestion 2.6) | `is_whitelisted` is public. |
+| Enforced cancellation (suggestion 3.1) | `forced_burn` in every variant. |
+| Conditions of cancellation by the holder (suggestion 3.2) | Refused unless the issuer allows it, by a role or by a deployment setting that anyone can read. The setting has no default. |
+| Pause choice documented and readable (suggestion 4) | The two settings have no default, and `token_config()` returns them. |
+| State after deactivation (suggestion 4) | Upgrades are blocked with the rest. Enforcement remains possible, which is why criterion 17 (deactivate contract) is `partial`; adopting the suggested text would settle that question. |
+| Role administration, renunciation and two-step handover (suggestion 5) | All three exist, and an administrator handover expires if it is not accepted. |
+| Document functionalities (suggestion 6.1) | A separate document registry follows ERC-1643. |
+| Decimals fixed at issuance (suggestion 6.2) | Set at deployment, with no function to change them. |
+| Batch operations, and atomic cancellation and creation (suggestion 7) | Both exist as functions, since a Stellar transaction carries one contract call. |
+| Claim deadline (IncomeVault amendment C-2) | Optional, set per distribution. |
+| Rounding of shares (IncomeVault amendment C-3) | Rounded down; the remainder stays in the vault. |
+| No additional deposit once claims are open (IncomeVault amendment C-5) | A second deposit is refused. |
+| Settlement token and currency of payments (IncomeVault amendment C-6) | Chosen per distribution and not compared with the debt attribute; open with CMTA for criterion 38 (distribution parameters). |
+| Schedule derived from the attributes, in a machine-readable form (IncomeVault amendments C-7 and C-8) | The dates of the debt attributes are free text, so the issuer supplies the schedule; open with CMTA for criterion 42 (distribution schedule). |
+
+### Proposals for the assessment template
+
+These points concern the template itself, version `v0.4.0` at commit `bac6380`. The first four are corrections, and the others are additions.
+
+| ID | Current state | Proposed change |
+|---|---|---|
+| T-1 | The conditional transfer row of the [Restriction](#restriction-optional) table refers to "Criteria 20–21", which are *Unfreeze* and *Know frozen status*. | Refer to criteria 26–27. |
+| T-2 | The same table marks the whitelist "Not checked" on creation and cancellation. In Rules `v0.6.0`, `RuleWhitelist` requires the recipient of a creation and the holder of a cancellation to be listed. | Correct both cells, and mention the two settings that allow or refuse creation and cancellation. |
+| T-3 | The [CMTAT Extended](#cmtat-extended) table marks the on-chain snapshot as present in CMTAT Standard and CMTAT Allowlist. In CMTAT `v3.3.0-rc3`, neither inherits the snapshot module. | Mark both as absent, and add the CMTAT Snapshot variant. |
+| T-4 | The template calls itself `v0.4.0`, but the latest tag of its repository is `v0.3.0`. | Tag each version, so that an assessment can cite it. |
+| T-5 | The tables have one *Present* column, while an implementation can ship several variants. This assessment had to put the other answers in the text and repeat the compliance table. | Allow one column per variant, or define how to report several variants. |
+| T-6 | No column asks for the evidence of an answer. | Add an *Evidence* column for the test or the document that supports each answer. |
+| T-7 | Criterion 34 accepts CMTAT Solidity's generic unschedule function, and no criterion mentions its generic schedule function. | Mention it in criterion 32 (schedule a snapshot), or state that it is not accepted. |
+| T-8 | Criterion 50, "Unique identifier / hash", does not say what is identified: the token, the instrument or the terms. | Define it, and say whether the token ID and the hash of the terms satisfy it. |
+| T-9 | Nothing distinguishes an answer that rests on an interpretation awaiting CMTA. | Add a marker for such answers, with the question to CMTA. |
+
+### Sources of this section
+
+- CMTA, *CMTAT Framework: Functional specifications*, June 2026 edition, accessed 2026-12-29: <https://cmta.ch/content/8cad806da33b5cd9a43849f6d0bafe5f/cmtat-framework-functional-specifications-june-2026.pdf>.
+- CMTA, *CMTAT Framework — suggested improvements*, commit `bac6380` of 2026-10-05, accessed 2026-12-29: <https://github.com/CMTA/CMTAT-equivalency-assessment/tree/bac6380/doc/CMTAT_Suggestion>.
+- CMTA, *Amendments to the CMTAT Distribution module*, IncomeVault, commit `11caacb` of 2026-08-31, accessed 2026-12-29: <https://github.com/CMTA/IncomeVault/blob/11caacb/doc/cmtat-standard/CMTAT-Distribution-Amendments.md>.
+- CMTAT Solidity and Rules, at the commits listed in [Reference](#reference), accessed 2026-12-29.
 
 ## Reference
 

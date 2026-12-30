@@ -18,7 +18,7 @@ does. `docs/conformance.md` marks the items they affect.
 
 - **Does deactivation have to stop `forced_burn`?** Item 9 says *"the issuer can
   no longer create or cancel tokens"*, and `forced_burn` still cancels after
-  deactivation — matching the reference, which keeps `forcedBurn` alive per
+  deactivation. This matches the reference, which keeps `forcedBurn` alive per
   ERC-8343 (divergence D-7). A court order does not stop
   applying because an issuer wound the contract down, which is the argument for
   the reference's behaviour; the spec sentence is unqualified, which is the
@@ -27,19 +27,24 @@ does. `docs/conformance.md` marks the items they affect.
 - **Does item 31's "based on the token attributes" require the contract to
   derive the schedule?** Item 31 reads *"Define a schedule for interest
   payments [and repayment of the par value at maturity], based on the token
-  attributes."* Our `schedule_distributions` takes the dates and amounts from
+  attributes."*
+
+  Our `schedule_distributions` takes the dates and amounts from
   the issuer, and basing them on the instrument's terms is the issuer's
-  obligation (`conformance.md`, readings table). The attributes a derivation
-  would need (`issuance_date`, `maturity_date`, `interest_payment_date`,
-  `coupon_payment_frequency`, `interest_schedule_format`,
-  `day_count_convention`, `business_day_convention`) are free text, following
-  CMTAT Solidity's `ICMTATDebt`; `interest_rate` and `par_value` are
-  numbers, but with no dates nothing can be derived from them. Typed date
-  attributes were a design option and were not taken. If CMTA reads item 31 as
-  an on-chain derivation, criterion 42 is `partial` in every variant. On
-  Standard+Debt the remedy is typed date attributes, a departure from
-  `ICMTATDebt`; Light and Standard carry no debt attributes, so for them there
-  is none short of adding some. The assessment answers `y` under our reading.
+  obligation (`conformance.md`, readings table).
+
+  The attributes a derivation would need (`issuance_date`, `maturity_date`,
+  `interest_payment_date`, `coupon_payment_frequency`,
+  `interest_schedule_format`, `day_count_convention`, `business_day_convention`)
+  are free text, following CMTAT Solidity's `ICMTATDebt`; `interest_rate` and
+  `par_value` are numbers, but with no dates nothing can be derived from them.
+  Typed date attributes were a design option and were not taken.
+
+  If CMTA reads item 31 as an on-chain derivation, criterion 42 is `partial` in
+  every variant. On Standard+Debt the remedy is typed date attributes, a
+  departure from `ICMTATDebt`; Light and Standard carry no debt attributes, so
+  for them there is none short of adding some. The assessment answers `y` under
+  our reading.
 
 - **Must a distribution on a debt token settle in its "Currency of
   payments"?** Item 27 defines the settlement token per distribution;
@@ -56,14 +61,18 @@ does. `docs/conformance.md` marks the items they affect.
   ties eligibility to *"a snapshot carried out at the moment the legal
   entitlement to the distribution arises"*; item 29's *"to token holders
   flagged as eligible"* can be read as the deposit being for the eligible
-  holders alone. Ours reads the flag at each payout, computes every share
-  against the snapshot's whole supply, and holds an excluded share in the
-  vault, paid on re-admission and swept by `reclaim` after the claim deadline
-  (`conformance.md` readings table). `IncomeVault` v2.0.0-rc0 does the
-  same. Its amendment C-4 (`CMTA/IncomeVault` `doc/cmtat-standard/CMTAT-Distribution-Amendments.md`) asks the timing half (*"Say whether eligibility is
-  per distribution or per address, and when it is evaluated"*); the
-  denominator half is ours. The vault has no `upgrade`, so a different answer
-  needs a new vault.
+  holders alone.
+
+  Ours reads the flag at each payout, computes every share against the
+  snapshot's whole supply, and holds an excluded share in the vault, paid on
+  re-admission and swept by `reclaim` after the claim deadline (`conformance.md`
+  readings table).
+
+  `IncomeVault` v2.0.0-rc0 does the same. Its amendment C-4 (`CMTA/IncomeVault`
+  `doc/cmtat-standard/CMTAT-Distribution-Amendments.md`) asks the timing half
+  (*"Say whether eligibility is per distribution or per address, and when it is
+  evaluated"*); the denominator half is ours. The vault has no `upgrade`, so a
+  different answer needs a new vault.
 
 - **Item 28: must an issuer be able to withhold one distribution from a
   holder while paying them another?** Ours, like `IncomeVault`, flags an
@@ -83,9 +92,23 @@ does. `docs/conformance.md` marks the items they affect.
   so if the delegation covers every one, both implementations hardcode part of
   it (`conformance.md` item 6).
 
+- **Does functionality 41 let every holder cancel its own tokens?** The
+  specification says that it *"also allows token holders to cancel their own
+  tokens"*, with no condition. CMTAT Solidity refuses it to a holder without
+  `BURNER_SELF_ROLE`, and the criteria's Self-Burn section accepts it only where
+  the legal or business context allows.
+
+  Ours leaves the choice to the issuer through `allow_self_burn`, which has no
+  default. The recommended setting is off, as in CMTAT Solidity (divergence
+  D-14). CMTA's suggestion 3.2 already drafts a replacement that makes holder
+  cancellation depend on the law governing the instrument. The question is
+  whether that wording will be adopted; if it is, nothing changes here.
+
 - **Does an archived freeze entry satisfy criterion 21?** The criterion
   (mandatory, template v0.4.0) reads *"Any person MUST be able to determine
-  whether a given address is frozen."* A freeze is a persistent entry whose TTL
+  whether a given address is frozen."*
+
+  **How a freeze archives.** A freeze is a persistent entry whose TTL
   is extended only by a successful transaction that touches it: one with fewer
   than 90 days left is extended to 120. Every transfer, mint or burn that reads
   a frozen address's entry fails, and a failed transaction extends nothing, so
@@ -93,30 +116,36 @@ does. `docs/conformance.md` marks the items they affect.
   after the issuer last wrote it, unless something successful reads it, such as
   a submitted `is_frozen`. Many freezes, court orders and sanctions among them,
   last longer, and no extension reaches past the network's maximum of about 180
-  days. On-chain this fails closed: a transaction touching an archived entry
-  either restores it or fails, so the address stays frozen. Off-chain, an
-  archived entry has stayed readable so far: the testnet archival probe
-  (`runbook.md`, `CCJLCEIM…TBU2`), whose TTL ended at ledger 4,431,088
-  (2026-08-31), still reads present by ledger key at ledger 5,516,911
-  (2026-11-02), and a simulated read returns its value with no restore. Whether
-  an entry can become unreadable, so that a freeze would look like no freeze, is
-  unverified: full eviction has not been observed. If it cannot, a simulated
-  `is_frozen` answers criterion 21; if it can, the issuer's tooling must keep
-  every freeze live. `cmtat-cli refresh` does, for every address the account
-  index has seen in a freeze event and every holder it lists, given an index
-  kept current from the token's deployment (`runbook.md` §1). What remains is a
-  freeze outside that index, or one the operator does not refresh. It is the
-  caveat archived snapshot data carries under item 20, readable by anyone with
-  the tooling or willing to run the restore, applied to a mandatory criterion. Removing the
-  entry when an address is unfrozen does not change it: an address never frozen
-  has no entry either.
+  days.
+
+  **On-chain, this fails closed:** a transaction touching an archived entry
+  either restores it or fails, so the address stays frozen.
+
+  **Off-chain, the entry has stayed readable so far.** An archived entry was
+  still readable in the testnet archival probe (`runbook.md`, `CCJLCEIM…TBU2`):
+  the probe's entry, whose TTL ended at ledger 4,431,088 (2026-08-31), still
+  reads present by ledger key at ledger 5,516,911 (2026-11-02), and a simulated
+  read returns its value with no restore. Whether an entry can become
+  unreadable, so that a freeze would look like no freeze, is unverified: full
+  eviction has not been observed.
+
+  **What follows for criterion 21.** If an entry cannot become unreadable, a
+  simulated `is_frozen` answers the criterion. If it can, the issuer's tooling
+  must keep every freeze live. `cmtat-cli refresh` does, for every address the
+  account index has seen in a freeze event and every holder it lists, given an
+  index kept current from the token's deployment (`runbook.md` §1). What remains
+  is a freeze outside that index, or one the operator does not refresh. It is
+  the caveat archived snapshot data carries under item 20, readable by anyone
+  with the tooling or willing to run the restore, applied to a mandatory
+  criterion. Removing the entry when an address is unfrozen does not change it:
+  an address never frozen has no entry either.
 
 - **Do items 15 and 17's ordering constraints bind every entry point, or only
   the spec's own functions?** Item 15's time *"cannot be before the time of the
   latest scheduled, but not yet created, snapshot"*; item 17's *"must be the last
-  scheduled snapshot"*. The reference ships generic variants that do both of the
-  forbidden things — `scheduleSnapshotNotOptimized` and
-  `unscheduleSnapshotNotOptimized` — and we carry both. Neither can reach a
+  scheduled snapshot"*. The reference ships two generic variants that do what
+  these sentences forbid, `scheduleSnapshotNotOptimized` and
+  `unscheduleSnapshotNotOptimized`, and we carry both. Neither can reach a
   *created* snapshot (both revert unless `time > now`), so they only ever rewrite
   the pending tail, which is our reading. Note the asymmetry: **equivalency ID 34
   lists the generic unschedule as an accepted alternative, and no ID lists a
@@ -126,25 +155,25 @@ does. `docs/conformance.md` marks the items they affect.
 
 - **Does an issuer need both `information` and `meta_data`?** Both are free-text
   fields on the token with no spec item and no equivalency ID, and the reference
-  keeps them in two separate ERC-7201 slots — so this is faithful, not
-  duplication we invented. The distinction we document is that `information`
+  keeps them in two separate ERC-7201 slots, so the duplication comes from the
+  reference. The distinction we document is that `information`
   describes *the token* while `meta_data` points *at a document*
   (`IERC7551Document`: "the metadata string (e.g. a URL or reference hash)").
   Confirm CMTA reads it the same way; an issuer who conflates them will populate
   the wrong one and nothing on-chain can catch it.
 
-- **Should a document engine restrict writes to its bound token?** Ours does not
-  — a registry `DOCUMENT` holder can write directly, and the token then serves
-  that document with no token-side event, so the ERC-1643 re-emission guarantee
-  is operational rather than enforced (D-43). The reference's document engine
-  in `CMTA/CMTAT` is `DocumentEngineMock`, which leaves access control to the
-  token ("the CMTAT token already enforces `DOCUMENT_ENGINE_ROLE` before
+- **Should a document engine restrict writes to its bound token?** Ours does
+  not. A registry `DOCUMENT` holder can write directly, and the token then
+  serves that document with no token-side event, so the ERC-1643 re-emission
+  guarantee is operational rather than enforced (D-43). The reference's document
+  engine in `CMTA/CMTAT` is `DocumentEngineMock`, which leaves access control to
+  the token ("the CMTAT token already enforces `DOCUMENT_ENGINE_ROLE` before
   forwarding"). Should an engine bind its token? The answer decides whether we
-  add a binding of the `rule-whitelist` `bind_executor` shape.
+  add a binding like `bind_executor` in `rule-whitelist`.
 
 - **Does item 21 require a holder-initiated request at all?** The spec marks it
-  a *User* function — *"Send a request for validation of a particular transfer
-  **to the issuer**"* — so the holder asks and the issuer decides. But
+  a *User* function, *"Send a request for validation of a particular transfer
+  **to the issuer**"*, so the holder asks and the issuer decides. But
   `CMTA/Rules`' `RuleConditionalTransferLight` has no holder-side request
   function, only an operator-initiated `approveTransfer` incrementing a
   counter. We have built both layers: requests for item 21, and the
@@ -154,20 +183,23 @@ does. `docs/conformance.md` marks the items they affect.
 - **Is equivalency ID 50 satisfied by `tokenId()` plus
   `terms().doc.documentHash`?** ID 50 is "Unique identifier / hash" (the spec's
   bullet adds "if applicable"), a debt attribute with no spec item number.
-  `conformance.md` records that mapping, and it is questionable — a debt
+  `conformance.md` records that mapping, and it is questionable: a debt
   instrument's unique identifier is arguably neither the token's ISIN nor the
   hash of its terms document. If they disagree we need a dedicated field; if
   they agree, the reading is confirmed in writing rather than assumed.
-- **Forced operations after deactivation — both of them.** The reference keeps
-  `forcedBurn` *and* `forcedTransfer` available, citing ERC-8343 ("the
-  enforcer's regulatory tool … remains available after deactivation"). Spec
-  item 9 says the *issuer* can no longer create or cancel tokens, and says
-  nothing about an enforcer transferring. Which governs? See divergence D-7.
-- **Snapshot basis under partial freeze** — total or active balance? Item 20
-  reads as total and the pro-rata arithmetic requires it, but it is not stated.
+- **Must `forced_burn` and `forced_transfer` both stay available after
+  deactivation?** The reference keeps `forcedBurn` *and* `forcedTransfer`
+  available, citing ERC-8343 ("the enforcer's regulatory tool … remains
+  available after deactivation"). Spec item 9 says the *issuer* can no longer
+  create or cancel tokens, and says nothing about an enforcer transferring.
+  Which governs? See divergence D-7.
+- **Under partial freeze, does a snapshot record the total or the active
+  balance?** Item 20 reads as total and the pro-rata arithmetic requires it, but
+  it is not stated.
 - **Item 27's "(past or future) block time/height."** Our reading: an
-  already-created snapshot, or one still scheduled. A genuinely retroactive
-  record date is impossible under any design and items 15–17 are forward-only.
+  already-created snapshot, or one still scheduled. A record date set in the
+  past, with no snapshot taken then, is impossible under any design and items
+  15–17 are forward-only.
 - **Will template v0.4.0 be tagged?** We assess against `bac6380`, the head of
   `CMTAT-equivalency-assessment`, which labels itself v0.4.0 in its Document
   Version table; the latest tag is v0.3.0, whose criteria and IDs it keeps.
@@ -182,8 +214,8 @@ does. `docs/conformance.md` marks the items they affect.
   equivalency, or should the provider be presented as outside the CMTAT
   assessment?
 
-- **`tokenId` and `version` — a targeted SHOULD we honour.** Both are optional
-  criteria (IDs 5 and 6), and the criteria add: "For CMTAT reference
-  implementations, `tokenId` and `version` SHOULD both be included." We build
-  both in every variant; confirm they read "reference implementation" as
-  covering this one.
+- **Does the SHOULD on `tokenId` and `version` apply to this implementation?**
+  Both are optional criteria (IDs 5 and 6), and the criteria add: "For CMTAT
+  reference implementations, `tokenId` and `version` SHOULD both be included."
+  We build both in every variant; confirm they read "reference implementation"
+  as covering this one.

@@ -1,0 +1,20 @@
+{
+  "variant": "standard",
+  "attributes": {
+    "name": "Example Share",
+    "symbol": "EXS",
+    "decimals": 0,
+    "token_id": "CH0000000000"
+  },
+  "config": {
+    "pause_affects_mint": false,
+    "pause_affects_burn": false,
+    "allow_self_burn": false
+  },
+  "contracts": [
+    "rule-whitelist",
+    "document-registry",
+    "snapshot-engine",
+    "distribution-vault"
+  ]
+}

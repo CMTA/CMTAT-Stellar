@@ -332,6 +332,29 @@ The conformance tests drive the real engine against the real token, not a mock
 on either side — the precedent items 21-23 set, and for the same reason: the
 two halves have to be shown to agree, not merely to compile.
 
+### States of a snapshot
+
+A snapshot is created when its scheduled time arrives. No transaction does it:
+the engine compares the scheduled time with the ledger's time. The state names
+are descriptive and do not appear in the contract.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: schedule_snapshot
+    Pending --> Pending: reschedule_snapshot
+    Pending --> Removed: unschedule_last_snapshot
+    Pending --> Created: scheduled time reached
+    Removed --> [*]
+    Created --> [*]
+```
+
+- A created snapshot cannot be moved or removed.
+- While a snapshot is pending, reading a balance or the supply at its time gives
+  the current value, which can still change. The distribution vault therefore
+  opens claims only on a created snapshot.
+- `schedule_snapshot_not_optimized` and `unschedule_snapshot_unoptimized` cause
+  the same changes of state, at any position in the queue.
+
 ### The engine's full surface
 
 `CONTRIBUTING.md`: *"Every public function maps to a numbered spec item, or is
@@ -491,6 +514,73 @@ only Standard+Debt has `debt`. Any other name is refused with `UnknownRole`.
 | 32 | Distribution unschedule (`unschedule_distributions`) | 43 | all 3 `item_32_*` | covered — cancels only members still `Created` with their record date ahead; funded, open and past-dated members are left alone. See the recorded reading below |
 
 ### The vault's full surface
+
+#### States of a distribution
+
+A distribution goes through these states. `Cancelled` and `Reclaimed` are final.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Created: create_distribution or schedule_distributions
+    Created --> Cancelled: unschedule_distributions, before the record date
+    Created --> Funded: deposit
+    Funded --> Open: open_claims, once the snapshot is taken
+    Open --> Open: claim, distribute, distribute_best_effort or set_claim_deadline
+    Open --> Reclaimed: reclaim
+    Funded --> Reclaimed: reclaim
+    Cancelled --> [*]
+    Reclaimed --> [*]
+```
+
+The table gives the result of each call in each state: the next state, or the
+error returned. It also gives the conditions of `reclaim`.
+
+| Call | Created | Funded | Open | Cancelled | Reclaimed |
+| --- | --- | --- | --- | --- | --- |
+| `deposit` | → Funded | `AlreadyFunded` | `AlreadyFunded` | `DistributionCancelled` | `AlreadyReclaimed` |
+| `open_claims` | `NotFunded` | → Open | `AlreadyOpen` | `DistributionCancelled` | `AlreadyReclaimed` |
+| `claim`, `distribute`, `distribute_best_effort` | `ClaimsNotOpen` | `ClaimsNotOpen` | Pays, stays Open | `ClaimsNotOpen` | `ClaimsNotOpen` |
+| `set_claim_deadline` | `NotFunded` | `ClaimsNotOpen` | Stays Open; accepted once, if there is no deadline | `DistributionCancelled` | `AlreadyReclaimed` |
+| `reclaim` | `NotFunded` | → Reclaimed after the deadline, or if it can never open | → Reclaimed after the deadline | `DistributionCancelled` | `AlreadyReclaimed` |
+| `unschedule_distributions` | → Cancelled before the record date, otherwise unchanged | Unchanged | Unchanged | Unchanged | Unchanged |
+
+- Only a distribution created by `schedule_distributions` can be cancelled. One
+  created by `create_distribution` stays `Created` until it is funded.
+- A funded distribution can never open if its snapshot was removed, if the
+  supply at the snapshot was zero, or if the vault's snapshot engine has not
+  been the token's without interruption since before the record date.
+- Without a claim deadline, an open distribution stays `Open`:
+  `set_claim_deadline` is needed before `reclaim`.
+- While the vault is paused, `open_claims`, the three payment calls,
+  `set_claim_deadline` and `reclaim` are refused with `Paused`, in every state.
+
+#### States of a holder's share
+
+Each holder with a balance at the snapshot has a share of an open distribution.
+The vault stores two flags, "claimed" per distribution and holder, and
+"ineligible" per account. The state names below are descriptive and do not
+appear in the contract.
+
+```mermaid
+stateDiagram-v2
+    state "Withheld, holder ineligible" as Withheld
+    [*] --> Due: open_claims, holder eligible
+    [*] --> Withheld: open_claims, holder ineligible
+    Due --> Withheld: set_eligibility, false
+    Withheld --> Due: set_eligibility, true
+    Due --> Paid: claim, distribute or distribute_best_effort
+    Due --> Lapsed: claim deadline passed
+    Withheld --> Lapsed: claim deadline passed
+    Paid --> [*]
+    Lapsed --> [*]
+```
+
+- A holder that `distribute_best_effort` skips, because the settlement token
+  refuses the payment, stays `Due`.
+- A lapsed share can no longer be paid. It stays in the vault until `reclaim`
+  sends it to the address the issuer chooses.
+
+#### Entry points
 
 `CONTRIBUTING.md`: *"Every public function maps to a numbered spec item, or is
 explicitly documented as a platform-specific addition."* The vault exports **29
@@ -762,6 +852,36 @@ points are listed here rather than under the token. **None of these contracts is
 a spec functionality in itself** — the spec names the *behaviours*, and the
 registry topology is how they are delivered.
 
+The diagram follows an ordinary transfer on Standard or Standard+Debt, with a
+rule engine and a snapshot engine attached. Any refusal reverts the whole
+transaction. A forced transfer skips the token's checks and the rules' check,
+and only notifies the rules (divergence D-8).
+
+```mermaid
+sequenceDiagram
+    actor H as Holder
+    participant T as CMTAT token
+    participant RE as rule-engine
+    participant R as Each rule
+    participant SE as snapshot-engine
+    H->>T: transfer(from, to, amount)
+    T->>T: check active balance, deactivation, pause, address freeze
+    T->>RE: can_transfer
+    loop in registration order, stops at the first refusal
+        RE->>R: can_transfer
+        R-->>RE: true or false
+    end
+    RE-->>T: true or false
+    Note over T: false reverts with TransferRejectedByRuleEngine
+    T->>RE: transferred
+    loop every rule
+        RE->>R: transferred
+    end
+    T->>T: check total balance
+    T->>SE: operate_on_transfer, with the balances before the change
+    T->>T: write the new balances, emit the transfer event
+```
+
 ### `rule_engine` — the registry
 
 | Entry point(s) | Why it exists |
@@ -783,6 +903,65 @@ registry topology is how they are delivered.
 | `can_transfer`, `can_create`, `can_destroy`, `transferred`, `created`, `destroyed` | The `Rule` interface the engine calls. Screens the real participants only: a mint checks the recipient, a burn the sender |
 
 ### `rule_conditional_transfer` — items 21-22 (D-37)
+
+A request is approved or rejected once. An approval adds one to a counter kept
+for the same token, sender, recipient and amount, and each such transfer uses
+one approval.
+
+```mermaid
+sequenceDiagram
+    actor H as Holder
+    actor O as Issuer's operator
+    participant R as rule-conditional-transfer
+    participant T as CMTAT token
+    H->>R: request_transfer(token, from, to, amount)
+    R-->>H: request id, status Pending
+    alt approved
+        O->>R: approve_request(id)
+        R->>R: status Approved, approval count + 1
+        H->>T: transfer(from, to, amount)
+        T->>R: can_transfer, through the rule engine
+        R-->>T: true, since the count is above 0
+        T->>R: transferred, through the rule engine
+        R->>R: approval count - 1
+    else rejected
+        O->>R: reject_request(id)
+        R->>R: status Rejected, count unchanged
+    end
+```
+
+The rule keeps two separate states. The first is the status of a request, which
+is decided once:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: request_transfer
+    Pending --> Approved: approve_request
+    Pending --> Rejected: reject_request
+    Approved --> [*]
+    Rejected --> [*]
+```
+
+The second is the approval count for one token, sender, recipient and amount.
+The transfer is allowed only while the count is above zero:
+
+```mermaid
+stateDiagram-v2
+    state "Blocked, count is 0" as Blocked
+    state "Allowed, count above 0" as Allowed
+    [*] --> Blocked
+    Blocked --> Allowed: approve_request or approve_transfer, count + 1
+    Allowed --> Allowed: count changes, stays above 0
+    Allowed --> Blocked: transfer or cancel_transfer_approval, last approval
+    Allowed --> Blocked: reset_approval
+```
+
+- Each approval adds 1 to the count. Each transfer, and each
+  `cancel_transfer_approval`, removes 1.
+- `Approved` means that the request added one approval. It does not say whether
+  that approval has been used.
+- The issuer can approve without a request, with `approve_transfer`.
+- A forced transfer does not check the count and does not use an approval.
 
 | Entry point(s) | Why it exists |
 | --- | --- |
@@ -853,7 +1032,7 @@ genuinely unresolved say so in their own text.
 | 12 | "Freeze: Prevent any token from being transferred **to or from** a given address" | **A mint counts as a transfer *to*.** `validate_mint` rejects a frozen recipient, so a freeze blocks issuance to that address as well as ordinary transfers. The spec does not say whether creation is in scope; the reference reads it the same way (`_canMintByModuleAndRevert` rejects a frozen recipient), so this is not a divergence — but it is a reading. Covered by `mint_is_blocked_when_the_recipient_is_frozen` at the unit layer; the conformance suite tests only the transfer paths the sentence names literally | this file |
 | 26 | "Role attribution: Know whether a given account has a given role." — the item's **entire** text, and it carries the Issuer icon | **Public and unauthenticated.** The spec restricts the read to the issuer by icon, and unlike items 1/8/10/11 it carries no "any person may know" sentence. We expose it to everyone anyway, because Soroban contract data is readable by anyone over RPC: a restricted view would restrict nothing while implying a confidentiality this platform cannot provide. Public access is a superset of "the issuer can read", so the requirement is met | this file |
 | 39, 40 | Neither item carries a role icon at all | **Public and unauthenticated**, same reasoning as item 26 and consistent with every other read on the contract. With no restriction stated there is none to violate; recorded so the absence of a restriction is visibly a decision rather than an oversight | this file |
-| 41 | **SEP-41 and CMTA conflict outright.** SEP-41 declares `burn(from, amount)` as a required trait member, authorised by the holder. CMTA: "Token holders cannot burn their own tokens; only authorized addresses can burn" | **CMTA wins** — this is a CMTAT token first. The SEP-41 signature is present so signature compatibility holds, but with `allow_self_burn` off (the reference setting) it reverts for a holder without `burner_self`, with an error carrying CMTA's reasoning. Divergence D-14. `burn_from` needs a spender with `burner_from`, as the reference's `burnFrom` does (divergence D-4) | divergence D-14 |
+| 41 | May a holder cancel its own tokens alone? The specification allows it: the item *"also allows token holders to cancel their own tokens"*, and SEP-41 declares `burn(from, amount)`, authorised by the holder, as a required trait member. CMTAT Solidity does not, and CMTA's equivalency criteria describe it so: "Token holders cannot burn their own tokens; only authorized addresses can burn". The criteria accept holder cancellation where the legal or business context allows it | **The issuer decides, with `allow_self_burn`**, which has no default; the reference setting, off, follows CMTAT Solidity. The SEP-41 signature is present so signature compatibility holds, but with the setting off it reverts for a holder without `burner_self`, with an error carrying the reason. Divergence D-14. `burn_from` needs a spender with `burner_from`, as the reference's `burnFrom` does (divergence D-4) | divergence D-14; `open-questions.md` |
 | 11 | The spec files item 11 under "If decimals are permitted:" and exempts it where "the default decimals state for the token is zero **on the target ledger**" | **Treated as mandatory.** The qualifier is a property of the *ledger*, not of our configuration — a chain whose token primitive has no decimals concept. Stellar is not one: SEP-41 requires `decimals()` and classic assets carry 7. "Zero decimals, therefore optional" would confuse the two. Claiming it optional would be a reading CMTA may reject. Criterion 3 agrees: "The value MUST be readable" | this file |
 | 11 (ID 3) | CMTA: "decimals SHOULD be configurable **rather than defaulting to zero**, to support use cases beyond tokenized shares in Switzerland." Read one way this advises against a zero *default*, not merely for configurability | **No default.** `decimals` is a required constructor argument, as the reference's `decimalsIrrevocable` is, which satisfies the clause in either reading. The spec's "decimal numbers must be set to zero … unless the law governing the tokenized security allows the transfer of fractions" is the issuer's obligation when it deploys; `item_11_decimals_can_be_set_to_zero` shows a token accepts zero. Also **irrevocable** after construction, matching the reference | this file |
 

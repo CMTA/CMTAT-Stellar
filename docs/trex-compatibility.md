@@ -7,6 +7,9 @@ This token takes that token's signature wherever the two share a function or
 event, unless SEP-41 governs it. This file is the register of how far the match goes and what is
 still open.
 
+The match is one of interface only: no OpenZeppelin crate is linked.
+[README.md](README.md#relationship-with-the-openzeppelin-library) explains why.
+
 It covers four things, measured two ways:
 
 | | how | |

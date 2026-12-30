@@ -82,6 +82,7 @@ number is never reused, so some are absent. Index:
 | D-68 | `forced_burn` follows each reference base on freezing | follows reference per variant |
 | D-69 | `approveAndTransferIfAllowed` is not carried | platform-forced |
 | D-70 | The constructor takes no terms or information | deliberate, constructor-driven |
+| D-71 | The token does not build on OpenZeppelin's library | deliberate |
 
 ### Items 27-32 add no entries, deliberately
 
@@ -565,6 +566,32 @@ a monotonic `covers_up_to_time` reproduce `findUpperBound` semantics.
 **Additions beyond the reference:** the requirement that zero balances be
 recorded.
 
+The balance at a snapshot is recorded by the first balance change after it, and
+read back later. The recorded history is complete only if the engine stays attached
+to the token throughout:
+
+```mermaid
+sequenceDiagram
+    actor S as Snapshooter
+    participant T as CMTAT token
+    participant E as snapshot-engine
+    actor A as Anyone
+    S->>E: schedule_snapshot(time)
+    Note over T,E: the scheduled time passes, nothing runs on-chain
+    T->>E: operate_on_transfer, with the balances before the change
+    E->>E: first change of this account since the snapshot: store its balance
+    T->>T: write the new balances
+    T->>E: operate_on_transfer, for a later change
+    E->>E: already recorded for this snapshot, nothing stored
+    A->>E: snapshot_balance_of(time, holder)
+    alt an entry covers this time
+        E-->>A: recorded balance
+    else no entry, so the balance has not changed since
+        E->>T: read the current balance
+        E-->>A: current balance
+    end
+```
+
 ⚠ **There is no hint read path.** Every read is the binary search, so there is
 no caller-supplied hint to check.
 
@@ -642,6 +669,10 @@ authorized addresses (not the token holder) can burn a token in CMTAT Solidity,
 which reflects legal requirements in several jurisdictions."* The same criteria
 permit it where the legal or business context allows.
 
+**The specification does not forbid it.** Functionality 41 says that it "also
+allows token holders to cancel their own tokens", with no condition. The
+restriction comes from CMTAT Solidity and CMTA's equivalency criteria.
+
 **Ours:** the function exists with SEP-41's exact signature, so signature
 compatibility holds; but with `allow_self_burn` off — **the reference setting** — it
 reverts with `SelfBurnNotPermitted`, carrying CMTA's reasoning, for a holder
@@ -713,6 +744,21 @@ The model is the reference's. What differs:
 - **The admin handover is two-step with an expiry** (`transfer_admin_role`,
   `accept_admin_transfer`), where the reference's `DEFAULT_ADMIN_ROLE` is granted
   and revoked like any role.
+
+A role check is resolved in this order:
+
+```mermaid
+flowchart LR
+    A["The caller signs the call<br/>(require_auth)"] --> P{"Role provider attached?"}
+    P -->|"no"| O{"Caller is the admin?"}
+    O -->|"yes"| OK["Allowed"]
+    O -->|"no"| G{"Role granted on the token?"}
+    G -->|"yes"| OK
+    G -->|"no"| KO["Refused"]
+    P -->|"yes"| Q{"Provider gives the caller<br/>the role, or ADMIN?"}
+    Q -->|"yes"| OK
+    Q -->|"no"| KO
+```
 
 Item 26 is satisfied in **both** configurations; items 24 and 25 by the token's
 own interface with no provider, and by the deployment with one.
@@ -1035,19 +1081,28 @@ never `canTransfer`. The chain is `_checkTransferred` ->
 `ruleEngine_.transferred(...)`, and `IRuleEngine.transferred`'s natspec is
 *"Must revert if the transfer is invalid"*. `canTransfer` / `canTransferFrom` on
 the token are `public view` and are reached only by an off-chain caller
-simulating a transfer.
+simulating a transfer. Its forced transfer and forced burn call
+neither: `ERC20EnforcementModuleInternal._forcedTransfer` moves the tokens
+without going through `_checkTransferred`, so a rule can neither refuse a
+seizure nor learn of it.
 
 **Ours.** Enforcement lives in the gate (`can_transfer` / `can_create` /
 `can_destroy`), which returns `false`; the notify hooks (`transferred` /
 `created` / `destroyed`) record state and may not reject. Both run on the write
 path, gate first.
 
-**Why.** It is the only way to make the forced-operation guarantee structural.
-Item 37's seizure must not be blockable by a compliance rule, and with a single
-hook that both enforces and records, "notify but do not gate" can only be a
-convention rules are asked to honour. Splitting the families means a rule author
+**Why.** Here the rules are told about forced operations, so that a stateful rule
+keeps an accurate count (D-8), and item 37's seizure must still not be blockable
+by a compliance rule. The reference keeps that guarantee by not calling the rules
+at all.
+
+With a single hook that both enforces and records, telling them would
+also let them refuse, and "notify but do not gate" would only be a convention
+rules are asked to honour. Splitting the families gives both: a rule author
 cannot block a seizure by rejecting it, and the forced path's `try_` calls mean
-not by trapping either; a notification that exhausts the transaction's resource
+not by trapping either.
+
+One residual the reference does not have: a notification that exhausts the transaction's resource
 limits still can, until the rule is removed (`security-notes.md` SN-24).
 
 **Two consequences, both real.**
@@ -2466,6 +2521,27 @@ transaction, not a capability.
 step, and the contract does not enforce the order.
 
 **Category.** Deliberate, constructor-driven.
+
+---
+
+## D-71 — The token does not build on OpenZeppelin's library
+
+**Reference:** CMTAT Solidity inherits OpenZeppelin Contracts, among others
+`ERC20Upgradeable` for its balances and `AccessControlUpgradeable` for its roles.
+
+**Ours:** no OpenZeppelin crate is linked. Balances, supply and allowances are
+this repository's own code. Role management, document storage, the ownership
+handover and wallet recovery are adapted from OpenZeppelin's Stellar library,
+with attribution (`THIRD-PARTY-NOTICES.md`).
+
+**Why:** the library's RWA token follows T-REX: it requires an identity verifier
+and a compliance contract, where the mandatory modules here work alone. Its basic
+token could serve as a base, but would replace little code, and it keeps
+allowances in temporary storage (D-5). `docs/README.md`, "Relationship with the
+OpenZeppelin library", has the full comparison.
+
+**Cost:** OpenZeppelin's audits do not cover this code, and its fixes have to be
+carried over by hand.
 
 ---
 
