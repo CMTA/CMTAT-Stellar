@@ -23,3 +23,6 @@ test_snapshots/
 
 # Copies of the READMEs with absolute links, generated before a PDF export
 README_UPDATE.md
+
+# LibreOffice lock files, which hold the user and computer names
+.~lock.*
