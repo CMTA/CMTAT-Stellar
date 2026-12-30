@@ -105,7 +105,7 @@ First version of CMTAT for Stellar / Soroban, written in Rust against the CMTAT 
 - Table of the operations that work when the token is paused or deactivated, or an address is frozen, in the same file
 - Deployment guide in [docs/deployment.md](./docs/deployment.md), with an example script, `scripts/examples/deploy-token.sh`, that deploys and connects the contracts on a local network by default, on testnet, or on mainnet after a typed confirmation
 - Overview of the design in [docs/README.md](./docs/README.md): differences from CMTAT Solidity, the Ethereum standards and what corresponds to them, the modules, the checks of a transfer, and why OpenZeppelin's library is not a dependency
-- Two cover pages, "Overview" for the PDF version of the README and "Specification" for that of `docs/README.md`, in [docs/specification](./docs/specification), and the scripts that prepare their links, in [docs/script](./docs/script)
+- PDF versions of the README ("Overview") and of `docs/README.md` ("Specification"), with their cover pages, in [docs/specification](./docs/specification), and the scripts that prepare their links, in [docs/script](./docs/script)
 - Contribution rules in [CONTRIBUTING.md](./CONTRIBUTING.md), and a guide for coding agents in `CLAUDE.md` and `AGENTS.md` (identical files)
 
 ### Testing

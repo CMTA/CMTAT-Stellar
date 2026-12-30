@@ -4,6 +4,8 @@ This page explains how CMTAT-Stellar works, for a reader who knows tokens but no
 
 The [README](../README.md) at the root introduces the project, helps to choose a variant, and explains how to build and test.
 
+PDF versions are available: [CMTATStellarSpecificationV0.1.0.pdf](./specification/CMTATStellarSpecificationV0.1.0.pdf) for this page, and [CMTATStellarOverviewV0.1.0.pdf](./specification/CMTATStellarOverviewV0.1.0.pdf) for the README.
+
 > **Note:** This project has not undergone an audit and is provided as-is without any warranties.
 
 ## Table of contents
