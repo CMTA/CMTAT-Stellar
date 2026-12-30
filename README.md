@@ -60,26 +60,53 @@ variants, before either.
 
 **Feature-complete against the specification, pending CMTA review.**
 
-- **41 of 42 spec items covered by the Standard+Debt variant**, several of them,
-  item 28 among them, on readings open with CMTA (`docs/conformance.md`'s
-  readings table), plus item 9 covered with two readings not yet chosen. The
-  ambiguity is in the spec sentences, not in the code, and all are escalated to
-  CMTA (`docs/open-questions.md`). Standard covers 37 and Light 30, on the same
-  basis; the items they lack are the ones the reference's own Light and Standard
-  lack. `docs/conformance.md` is the register, names the variant per item, and
-  is what an assessor should read.
-- **Ten deployables**, all within Soroban's 131,072-byte contract limit — the
-  token ships as three deployment variants, following the reference's own set.
-- **All tests pass, none fail.** Every skipped test carries its reason in its
-  `#[ignore]` attribute. Skipped ported tests are also listed in
-  `docs/reference-tests.md`, most often for a Solidity mechanism Soroban does
-  not have, such as the zero `Address`, ERC-165 introspection or a proxy. The
-  rest are measurement probes, run by hand, and ported rule tests that Soroban
-  cannot express, each explained in its own file. One skip is work
-  outstanding: `batch_balance_of`, which is not part of SEP-41 and is not
-  built.
-- CMTA's own test suite is ported module by module; `docs/reference-tests.md`
-  tracks it file by file.
+### Specification coverage
+
+How many of the specification's 42 items each variant covers, and which optional
+items it leaves out:
+
+| Variant | Items covered, of 42 | Items not in the variant |
+| --- | --- | --- |
+| Standard+Debt | 41 | none |
+| Standard | 37 | 33 to 36 (debt) |
+| Light | 30 | 21 to 23 (conditional transfers, whitelist), 33 to 36 (debt), 37 to 40 (forced transfer, partial freeze) |
+
+- **Item 9 (deactivate the contract)** is implemented in every variant but not
+  counted: two readings of its text are not yet chosen.
+- **Several covered items rest on readings open with CMTA**, item 28 (flag
+  eligibility) among them. The ambiguity is in the specification's sentences,
+  not in the code.
+- **Light and Standard leave out the same items** as CMTAT Solidity's own Light
+  and Standard.
+
+Where to read more:
+
+- `docs/conformance.md` is the register an assessor should read: each item, its
+  status per variant, and the readings taken.
+- `docs/open-questions.md` lists the questions for CMTA.
+
+### Contracts
+
+- **Ten deployables**: three variants of the token, following CMTAT Solidity's
+  own set, and seven companion contracts.
+- Each one is within Soroban's 131,072-byte contract limit.
+
+### Tests
+
+**All tests pass, none fail.** CMTA's own test suite is ported module by module,
+and `docs/reference-tests.md` tracks it file by file.
+
+Every skipped test carries its reason in its `#[ignore]` attribute. There are
+four kinds:
+
+- **Ported tests with no equivalent here**, most often for a Solidity mechanism
+  Soroban does not have, such as the zero `Address`, ERC-165 introspection or a
+  proxy. `docs/reference-tests.md` lists them too.
+- **Ported rule tests that Soroban cannot express**, each explained in its own
+  file.
+- **Measurement probes**, run by hand.
+- **One piece of outstanding work**: `batch_balance_of`, which is not part of
+  SEP-41 and is not built.
 
 Run `./scripts/check.sh` for
 the current numbers rather than trusting the ones above. Registers drift, which
@@ -87,12 +114,16 @@ is why seven of that script's gates check registers rather than code.
 
 ## Compared with T-REX and ERC-7551
 
-Modelled on the comparison in CMTAT's own documentation (`doc/README.md`,
-"Comparison of CMTAT and other tokenization frameworks"). On Stellar, T-REX
-(ERC-3643) tooling is written against OpenZeppelin's RWA token, so that is the
-T-REX column, judged by its library and noting where its example token differs.
-ERC-7551 is an interface standard, not an implementation, so its column says
-what the standard asks for.
+This comparison is modelled on the one in CMTAT's own documentation
+(`doc/README.md`, "Comparison of CMTAT and other tokenization frameworks").
+
+What the two other columns stand for:
+
+- **T-REX (ERC-3643)** is judged by OpenZeppelin's RWA token library, because
+  T-REX tooling on Stellar is written against it. The table notes where
+  OpenZeppelin's example token differs from the library.
+- **ERC-7551** is an interface standard, not an implementation, so its column
+  says what the standard asks for.
 
 **How to read the table**
 
