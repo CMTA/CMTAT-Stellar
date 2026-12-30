@@ -41,7 +41,7 @@ features. "Standard+" means the Standard and Standard+Debt variants.
 
 These are suggestions, adapted from the
 [CMTAT documentation](https://github.com/CMTA/CMTAT/blob/master/doc/README.md).
-CMTA has not reviewed them for Stellar.
+The CMTA Technical Committee has not reviewed them for Stellar.
 
 | Instrument or need | Variant | Contracts to add |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ variants, before either.
 
 ## Status
 
-**Feature-complete against the specification, pending CMTA review.**
+**Feature-complete against the specification, pending review by the CMTA Technical Committee.**
 
 ### Specification coverage
 
@@ -154,7 +154,7 @@ names one of these, it is maintained in this repository:
 | | CMTAT-Stellar | T-REX on Stellar | ERC-7551 |
 | --- | --- | --- | --- |
 | Compared | this repository | OpenZeppelin `stellar-contracts` release v0.8.0 (`ddc327e`, 2026-10-20, `soroban-sdk` 28): the RWA module, its example token, `stellar-access` and `contract-utils`. v0.8.0 is the first release with the seven compliance modules and the token's batch functions | Draft, as in `CMTA/CMTAT` `doc/ERCSpecification/draft-erc-7551-ewpg.md` at `3d9b0e9e` |
-| Behind it | built to the [CMTA](https://cmta.ch) specification; not yet reviewed or accepted by CMTA | [OpenZeppelin](https://www.openzeppelin.com) | the working group of the German Federal Association of Crypto Registrars |
+| Behind it | built to the [CMTA](https://cmta.ch) specification; not yet reviewed or accepted by the CMTA Technical Committee | [OpenZeppelin](https://www.openzeppelin.com) | the working group of the German Federal Association of Crypto Registrars |
 | **Token interface** | | | |
 | SEP-41 | ✔ every function; `burn` refuses an ordinary holder unless the issuer allows self-burn, and `burn_from` needs a spender the issuer authorised, since in CMTAT only the issuer and the addresses it authorises cancel | Partial: no holder `burn` or `burn_from`; `burn` is the operator's | not covered: it extends an underlying token |
 | **Regulatory** | | | |
@@ -212,8 +212,8 @@ takes a name.
 
 **Upkeep on Stellar.** Contract code archives 120 days after it was last
 extended. No call in these contracts extends it, so the operator runs `cmtat-cli refresh`
-monthly (`docs/runbook.md` §1). Once archived, every call to the
-contract fails until someone restores the code (SN-23).
+monthly (`docs/runbook.md` §1). Once archived, the code has to be
+restored, for a fee, before a call can run (SN-23).
 
 **Against OpenZeppelin's interface.** Where it shares a function or event with
 OpenZeppelin's RWA token, this token uses the same form, except for SEP-41's own
@@ -222,7 +222,9 @@ Standard variants match 41 of its 48 functions on the wire, 38 with argument
 names too, and 17 of its 19 events by topic: 12 identical, and 5 with extra
 data fields.
 Some functions with the same signature behave differently: `docs/trex-compatibility.md`
-lists those and why.
+lists those and why. OpenZeppelin's library itself is not a dependency:
+[docs/README.md](./docs/README.md#relationship-with-the-openzeppelin-library)
+explains the choice.
 
 ## Architecture
 
@@ -285,12 +287,15 @@ scripts/                             the gates, which check.sh runs, oz-rwa-comp
 
 ## Documentation
 
-An assessor should start with `docs/conformance.md`, and an operator with
-`docs/runbook.md`.
+[docs/README.md](./docs/README.md) is the overview: how the contracts work, the
+differences from CMTAT Solidity and from OpenZeppelin's library, and which page to
+read next. An assessor should start with `docs/conformance.md`, and an operator
+with `docs/runbook.md`.
 
 | File | What it holds |
 | --- | --- |
 | `CONTRIBUTING.md` | The authorities, the hard constraints, and how to build, test and contribute |
+| `docs/README.md` | Overview of the design, and a guide to the other pages |
 | `docs/conformance.md` | Spec item → equivalency ID → tests → status |
 | `docs/equivalency-assessment.md` | CMTA's equivalency assessment template, filled in for this implementation, with improvements proposed for the CMTA standard |
 | `docs/reference-divergence.md` | Every deliberate difference from CMTAT Solidity |
@@ -303,6 +308,7 @@ An assessor should start with `docs/conformance.md`, and an operator with
 | `docs/abi/` | The exported interface of each contract, generated from the wasm |
 | `docs/deployment.md` | How to deploy a token and the contracts beside it, with an example script for a local network |
 | `docs/runbook.md` | For whoever operates a deployed token — the jobs with no on-chain enforcement |
+| `docs/specification/`, `docs/script/` | Cover pages for the PDF versions of this README and of `docs/README.md`, and the scripts that prepare their links |
 | `CHANGELOG.md` | What changed in each version, and the release checklist |
 
 ## Building and testing
@@ -417,7 +423,7 @@ means the code is wrong, and the test is not adapted to it.
 
 Known risks, trust assumptions and what has been checked are in
 `docs/security-notes.md`. To report a vulnerability, see
-[SECURITY.md](SECURITY.md).
+[SECURITY.md](./SECURITY.md).
 
 ## Related projects
 
@@ -457,4 +463,4 @@ Copyright 2026 tokenforge GmbH.
 MPL-2.0, matching the other CMTAT implementations. Code adapted from elsewhere
 carries an attribution header naming its source and licence.
 OpenZeppelin's notice for the code adapted from it is in
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md).

@@ -20,3 +20,6 @@ test_snapshots/
 
 # Local working notes and scratch files
 /draft/
+
+# Copies of the READMEs with absolute links, generated before a PDF export
+README_UPDATE.md

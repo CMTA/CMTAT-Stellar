@@ -44,9 +44,13 @@ One repository, read for the way it writes contracts and not for what they do.
 
 A local checkout should match the pinned commit (`git describe --tags`).
 
-No crate of theirs is linked today. Their v0.8.0 release and this workspace
-are both on `soroban-sdk` 28, so linking is possible; it is decided crate by
-crate, on design fit.
+No crate of theirs is linked. Their v0.8.0 release and this workspace are both
+on `soroban-sdk` 28, so linking is possible; it is decided crate by crate, on
+design fit. `docs/README.md` compares the library with this token and gives the
+reasons, under "Relationship with the OpenZeppelin library".
+
+When OpenZeppelin publishes a release, compare it with the files listed in
+`THIRD-PARTY-NOTICES.md`: a fix there does not arrive here by itself.
 
 Adapted code carries the attribution header `CONTRIBUTING.md` requires, naming the
 file and its licence (MIT).

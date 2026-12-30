@@ -53,12 +53,19 @@ Custom changelog tag:
   - If an exported function changed, update [docs/conformance.md](./docs/conformance.md) and regenerate [docs/abi](./docs/abi) with `./scripts/variant-abi-status.sh --bless`
   - If the wasm changed, record new testnet runs in [tools/cli/runs](./tools/cli/runs)
   - Update changelog, and replace `Unreleased` with the release date
+  - Update the version and the date on the two cover pages in [docs/specification](./docs/specification)
+  - Once the release tag is on GitHub, run the two scripts below with it. Each writes a `README_UPDATE.md`, with links that work outside the repository, from which the PDF is exported
+
+```bash
+./docs/script/convert_links_for_pdf_root.sh v0.1.0
+./docs/script/convert_links_for_pdf.sh v0.1.0
+```
 
 ## 0.1.0 - Unreleased
 
 ### Summary
 
-First version of CMTAT for Stellar / Soroban, written in Rust against the CMTAT Framework Functional Specifications (June 2026). It has not been audited, and CMTA has not yet reviewed it.
+First version of CMTAT for Stellar / Soroban, written in Rust against the CMTAT Framework Functional Specifications (June 2026). It has not been audited, and the CMTA Technical Committee has not yet reviewed it.
 
 ### Added
 
@@ -97,6 +104,8 @@ First version of CMTAT for Stellar / Soroban, written in Rust against the CMTAT 
 - Tables of the roles and the functions each one can call, for the token and the other contracts, in [docs/roles-and-operations.md](./docs/roles-and-operations.md)
 - Table of the operations that work when the token is paused or deactivated, or an address is frozen, in the same file
 - Deployment guide in [docs/deployment.md](./docs/deployment.md), with an example script, `scripts/examples/deploy-token.sh`, that deploys and connects the contracts on a local network by default, on testnet, or on mainnet after a typed confirmation
+- Overview of the design in [docs/README.md](./docs/README.md): differences from CMTAT Solidity, the Ethereum standards and what corresponds to them, the modules, the checks of a transfer, and why OpenZeppelin's library is not a dependency
+- Two cover pages, "Overview" for the PDF version of the README and "Specification" for that of `docs/README.md`, in [docs/specification](./docs/specification), and the scripts that prepare their links, in [docs/script](./docs/script)
 - Contribution rules in [CONTRIBUTING.md](./CONTRIBUTING.md), and a guide for coding agents in `CLAUDE.md` and `AGENTS.md` (identical files)
 
 ### Testing

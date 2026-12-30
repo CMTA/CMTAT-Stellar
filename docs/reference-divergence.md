@@ -82,6 +82,7 @@ number is never reused, so some are absent. Index:
 | D-68 | `forced_burn` follows each reference base on freezing | follows reference per variant |
 | D-69 | `approveAndTransferIfAllowed` is not carried | platform-forced |
 | D-70 | The constructor takes no terms or information | deliberate, constructor-driven |
+| D-71 | The token does not build on OpenZeppelin's library | deliberate |
 
 ### Items 27-32 add no entries, deliberately
 
@@ -2520,6 +2521,27 @@ transaction, not a capability.
 step, and the contract does not enforce the order.
 
 **Category.** Deliberate, constructor-driven.
+
+---
+
+## D-71 — The token does not build on OpenZeppelin's library
+
+**Reference:** CMTAT Solidity inherits OpenZeppelin Contracts, among others
+`ERC20Upgradeable` for its balances and `AccessControlUpgradeable` for its roles.
+
+**Ours:** no OpenZeppelin crate is linked. Balances, supply and allowances are
+this repository's own code. Role management, document storage, the ownership
+handover and wallet recovery are adapted from OpenZeppelin's Stellar library,
+with attribution (`THIRD-PARTY-NOTICES.md`).
+
+**Why:** the library's RWA token follows T-REX: it requires an identity verifier
+and a compliance contract, where the mandatory modules here work alone. Its basic
+token could serve as a base, but would replace little code, and it keeps
+allowances in temporary storage (D-5). `docs/README.md`, "Relationship with the
+OpenZeppelin library", has the full comparison.
+
+**Cost:** OpenZeppelin's audits do not cover this code, and its fixes have to be
+carried over by hand.
 
 ---
 

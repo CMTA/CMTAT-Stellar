@@ -34,6 +34,10 @@ inheritance has no Rust equivalent, so its structure is not ported. The exact
 commits this repository cites are in
 [`docs/reference-checkouts.md`](docs/reference-checkouts.md).
 
+OpenZeppelin's library is a model here, not a dependency.
+[`docs/README.md`](docs/README.md#relationship-with-the-openzeppelin-library)
+gives the reasons. Read them before proposing to link one of its crates.
+
 When a change touches behaviour, cite the spec item or the reference code it
 follows. Design choices are documented beside the code they govern. Read them
 before changing something they cover, and say so in your pull request if you

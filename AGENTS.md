@@ -26,14 +26,14 @@
 
 ## What this project is
 
-A CMTAT security-token implementation for Stellar / Soroban, in Rust. It targets the **CMTAT Framework Functional Specifications (June 2026)**, whose 42 numbered items are the acceptance criterion. It is not audited, and CMTA has not yet reviewed it.
+A CMTAT security-token implementation for Stellar / Soroban, in Rust. It targets the **CMTAT Framework Functional Specifications (June 2026)**, whose 42 numbered items are the acceptance criterion. It is not audited, and the CMTA Technical Committee has not yet reviewed it.
 
 Read `CONTRIBUTING.md` before changing anything: it holds the full rules, and this guide only summarises them.
 
 ## Where behaviour is decided
 
 - **What** the contract does: the specification first, then CMTAT Solidity where the specification is silent or ambiguous.
-- **How** it is written on Soroban: OpenZeppelin `stellar-contracts`.
+- **How** it is written on Soroban: OpenZeppelin `stellar-contracts`, a model and not a dependency. The reasons are in `docs/README.md`.
 - The exact commits cited are in `docs/reference-checkouts.md`.
 - A deliberate difference from CMTAT Solidity goes in `docs/reference-divergence.md`. For an ambiguous point of the specification, record the reading taken in `docs/conformance.md` and the question for CMTA in `docs/open-questions.md`. Never choose silently.
 
@@ -110,6 +110,7 @@ docs/                           design record and registers
 
 ## Other important files
 
+- `docs/README.md`: overview of the design, and a guide to the other pages
 - `docs/conformance.md`: specification item, tests and status, per variant
 - `docs/reference-tests.md`: the port of the CMTAT Solidity tests, file by file
 - `docs/abi/`: exported interface of each contract, generated
