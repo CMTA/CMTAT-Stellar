@@ -92,6 +92,18 @@ does. `docs/conformance.md` marks the items they affect.
   so if the delegation covers every one, both implementations hardcode part of
   it (`conformance.md` item 6).
 
+- **Does functionality 41 let every holder cancel its own tokens?** The
+  specification says that it *"also allows token holders to cancel their own
+  tokens"*, with no condition. CMTAT Solidity refuses it to a holder without
+  `BURNER_SELF_ROLE`, and the criteria's Self-Burn section accepts it only where
+  the legal or business context allows.
+
+  Ours leaves the choice to the issuer through `allow_self_burn`, which has no
+  default. The recommended setting is off, as in CMTAT Solidity (divergence
+  D-14). CMTA's suggestion 3.2 already drafts a replacement that makes holder
+  cancellation depend on the law governing the instrument. The question is
+  whether that wording will be adopted; if it is, nothing changes here.
+
 - **Does an archived freeze entry satisfy criterion 21?** The criterion
   (mandatory, template v0.4.0) reads *"Any person MUST be able to determine
   whether a given address is frozen."*

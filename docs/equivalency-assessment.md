@@ -929,7 +929,7 @@ The first four refuse a frozen address. Mint and the issuer's burns continue whi
 
 | Difference | Reason |
 | --- | --- |
-| An issuer may open self-burn to every holder with `allow_self_burn`, fixed at deployment; CMTAT Solidity has no such setting | The specification permits holder cancellation where the issuer's legal context allows it (functionality 41) |
+| An issuer may open self-burn to every holder with `allow_self_burn`, fixed at deployment; CMTAT Solidity has no such setting | The specification allows holders to cancel their own tokens (functionality 41), and CMTA's template accepts it where the legal or business context allows |
 | `forced_transfer` spends the from→to allowance as CMTAT Solidity does, but emits no allowance event (D-3) | SEP-41 has no such event, and its `approve` event would report a fresh approval |
 | The role-restricted burn is `issuer_burn` (D-17) | SEP-41 owns the name `burn` |
 | `forced_transfer` does not burn; `forced_burn` cancels, and exists in every variant (D-2) | Soroban has no zero address |
@@ -1163,7 +1163,7 @@ CMTA lists these improvements itself, in its suggestion document or in the amend
 | Restrictions on creation and cancellation (suggestion 2.2) | The rules are consulted on creation and cancellation as well as on transfers. |
 | Know whitelist status (suggestion 2.6) | `is_whitelisted` is public. |
 | Enforced cancellation (suggestion 3.1) | `forced_burn` in every variant. |
-| Conditions of cancellation by the holder (suggestion 3.2) | Refused by default, allowed by a role or by a setting that anyone can read. |
+| Conditions of cancellation by the holder (suggestion 3.2) | Refused unless the issuer allows it, by a role or by a deployment setting that anyone can read. The setting has no default. |
 | Pause choice documented and readable (suggestion 4) | The two settings have no default, and `token_config()` returns them. |
 | State after deactivation (suggestion 4) | Upgrades are blocked with the rest. Enforcement remains possible, which is why criterion 17 (deactivate contract) is `partial`; adopting the suggested text would settle that question. |
 | Role administration, renunciation and two-step handover (suggestion 5) | All three exist, and an administrator handover expires if it is not accepted. |

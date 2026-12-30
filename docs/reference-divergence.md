@@ -668,6 +668,10 @@ authorized addresses (not the token holder) can burn a token in CMTAT Solidity,
 which reflects legal requirements in several jurisdictions."* The same criteria
 permit it where the legal or business context allows.
 
+**The specification does not forbid it.** Functionality 41 says that it "also
+allows token holders to cancel their own tokens", with no condition. The
+restriction comes from CMTAT Solidity and CMTA's equivalency criteria.
+
 **Ours:** the function exists with SEP-41's exact signature, so signature
 compatibility holds; but with `allow_self_burn` off — **the reference setting** — it
 reverts with `SelfBurnNotPermitted`, carrying CMTA's reasoning, for a holder
@@ -1076,19 +1080,28 @@ never `canTransfer`. The chain is `_checkTransferred` ->
 `ruleEngine_.transferred(...)`, and `IRuleEngine.transferred`'s natspec is
 *"Must revert if the transfer is invalid"*. `canTransfer` / `canTransferFrom` on
 the token are `public view` and are reached only by an off-chain caller
-simulating a transfer.
+simulating a transfer. Its forced transfer and forced burn call
+neither: `ERC20EnforcementModuleInternal._forcedTransfer` moves the tokens
+without going through `_checkTransferred`, so a rule can neither refuse a
+seizure nor learn of it.
 
 **Ours.** Enforcement lives in the gate (`can_transfer` / `can_create` /
 `can_destroy`), which returns `false`; the notify hooks (`transferred` /
 `created` / `destroyed`) record state and may not reject. Both run on the write
 path, gate first.
 
-**Why.** It is the only way to make the forced-operation guarantee structural.
-Item 37's seizure must not be blockable by a compliance rule, and with a single
-hook that both enforces and records, "notify but do not gate" can only be a
-convention rules are asked to honour. Splitting the families means a rule author
+**Why.** Here the rules are told about forced operations, so that a stateful rule
+keeps an accurate count (D-8), and item 37's seizure must still not be blockable
+by a compliance rule. The reference keeps that guarantee by not calling the rules
+at all.
+
+With a single hook that both enforces and records, telling them would
+also let them refuse, and "notify but do not gate" would only be a convention
+rules are asked to honour. Splitting the families gives both: a rule author
 cannot block a seizure by rejecting it, and the forced path's `try_` calls mean
-not by trapping either; a notification that exhausts the transaction's resource
+not by trapping either.
+
+One residual the reference does not have: a notification that exhausts the transaction's resource
 limits still can, until the rule is removed (`security-notes.md` SN-24).
 
 **Two consequences, both real.**
