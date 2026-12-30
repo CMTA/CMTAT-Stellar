@@ -308,7 +308,7 @@ with `docs/runbook.md`.
 | `docs/abi/` | The exported interface of each contract, generated from the wasm |
 | `docs/deployment.md` | How to deploy a token and the contracts beside it, with an example script for a local network |
 | `docs/runbook.md` | For whoever operates a deployed token — the jobs with no on-chain enforcement |
-| `docs/specification/`, `docs/script/` | PDF versions of this README (overview) and of `docs/README.md` (specification), their cover pages, and the script that builds them |
+| `docs/specification/`, `docs/script/` | PDF versions of this README (overview), of `docs/README.md` (specification) and of `docs/equivalency-assessment.md` (assessment), their cover pages, and the script that builds them |
 | `CHANGELOG.md` | What changed in each version, and the release checklist |
 
 ## Building and testing

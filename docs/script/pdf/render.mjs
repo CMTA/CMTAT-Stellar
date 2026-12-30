@@ -1,7 +1,7 @@
 // Render a Markdown file (tables, code, local images, Mermaid diagrams) to an A4
 // PDF with headless Chrome, then check that every table and diagram was drawn.
 //
-// Usage: node render.mjs <input.md> <output.pdf>
+// Usage: node render.mjs <input.md> <output.pdf> [portrait|landscape]
 //
 // Chrome or Chromium is searched in the usual places. Set the CHROME environment
 // variable to the path of the program to use another one.
@@ -13,9 +13,9 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Marked } from 'marked';
 
-const [input, output] = process.argv.slice(2);
-if (!input || !output) {
-  console.error('Usage: node render.mjs <input.md> <output.pdf>');
+const [input, output, orientation = 'portrait'] = process.argv.slice(2);
+if (!input || !output || !['portrait', 'landscape'].includes(orientation)) {
+  console.error('Usage: node render.mjs <input.md> <output.pdf> [portrait|landscape]');
   process.exit(1);
 }
 
@@ -96,13 +96,14 @@ const marked = new Marked({
       const id = escapeHtml(slug(plainText(tokens)));
       return `<h${depth} id="${id}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
     },
-    // An address or a hash may break anywhere. A long path or identifier breaks after
-    // a separator: without a break point, a wide table makes Chrome shrink every page.
+    // An address or a hash may break anywhere. A long path or identifier breaks after a
+    // separator or before a capital: without a break point, a wide table makes Chrome
+    // shrink every page.
     codespan({ text }) {
       const long = /[0-9a-zA-Z]{30,}/.test(text) ? ' class="long"' : '';
       const html = text
-        .split(/(\S{30,})/)
-        .map((part, i) => (i % 2 ? part.split(/(?<=[/_.:-])(?=\w)/).map(escapeHtml).join('<wbr>') : escapeHtml(part)))
+        .split(/(\S{20,})/)
+        .map((part, i) => (i % 2 ? part.split(/(?<=[/_.:(,-])(?=\w)|(?<=[a-z])(?=[A-Z])/).map(escapeHtml).join('<wbr>') : escapeHtml(part)))
         .join('');
       return `<code${long}>${html}</code>`;
     },
@@ -113,7 +114,8 @@ const marked = new Marked({
 });
 
 const source = fs.readFileSync(input, 'utf8');
-const body = marked.parse(source);
+// A collapsed section would stay closed on paper.
+const body = marked.parse(source).replace(/<details(?![^>]*\bopen\b)/g, '<details open');
 const title = escapeHtml((source.match(/^# (.*)$/m) ?? ['', path.basename(input, '.md')])[1]);
 
 const ids = new Set([...body.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]));
@@ -123,8 +125,11 @@ for (const [, anchor] of body.matchAll(/ href="#([^"]*)"/g)) {
   }
 }
 
+// Width between the margins of the page.
+const textWidth = orientation === 'landscape' ? '261mm' : '174mm';
+
 const css = `
-@page { size: A4; margin: 18mm; }
+@page { size: A4 ${orientation}; margin: 18mm; }
 body { font-family: "Open Sans", "Noto Sans", "Liberation Sans", Arial, sans-serif; font-size: 9.5pt; line-height: 1.5; color: #333; }
 h1, h2, h3, h4 { color: #222; break-after: avoid; }
 h1 { font-size: 18pt; margin: 0 0 8pt; }
@@ -144,7 +149,7 @@ pre code { background: none; }
 blockquote { border-left: 3px solid #c8ccd4; margin: 6pt 0; padding: 0 8pt; color: #444; }
 img { max-width: 100%; }
 .diagram { margin: 8pt 0 12pt; text-align: center; break-inside: avoid; }
-.diagram svg { max-width: 100% !important; height: auto; max-height: 230mm; }
+.diagram svg { max-width: 100% !important; height: auto; max-height: ${orientation === 'landscape' ? 150 : 230}mm; }
 `;
 
 const draw = `
@@ -163,6 +168,18 @@ mermaid.initialize({ startOnLoad: false, theme: 'default', look: 'classic', layo
     } catch (error) {
       element.textContent = String(error.message);
       element.dataset.state = 'failed';
+    }
+  }
+  // Keep a short cell, such as the identifier "T-1", on one line.
+  for (const cell of document.querySelectorAll('td')) {
+    if (cell.textContent.trim().length <= 5) cell.style.whiteSpace = 'nowrap';
+  }
+  // Chrome shrinks the pages, or cuts the table, when a table is wider than the text.
+  document.body.style.margin = '0';
+  document.body.style.width = '${textWidth}';
+  for (const table of document.querySelectorAll('table')) {
+    if (table.getBoundingClientRect().width > document.body.getBoundingClientRect().width + 1) {
+      table.dataset.wide = table.querySelector('td')?.textContent.trim().slice(0, 40) ?? '';
     }
   }
 })();`;
@@ -217,6 +234,9 @@ if (dom !== undefined) {
   if (diagrams !== expectedDiagrams) problems.push('a diagram is missing');
   for (const [, text] of dom.matchAll(/data-state="failed"[^>]*>([^<]*)/g)) problems.push(`Mermaid: ${text}`);
   // Mermaid draws this text when a label starts like a Markdown list ("1. text").
+  for (const [, text] of dom.matchAll(/data-wide="([^"]*)"/g)) {
+    console.log(`Warning: table wider than the page, first cell "${text}"`);
+  }
   if (dom.includes('Unsupported markdown')) problems.push('a diagram label starts like a Markdown list');
 }
 

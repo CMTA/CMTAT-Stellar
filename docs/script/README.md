@@ -1,11 +1,12 @@
 # PDF versions of the documentation
 
-`build_specification_pdf.sh` creates the two PDFs of [docs/specification](../specification). Each one is a cover page followed by a Markdown file:
+`build_specification_pdf.sh` creates the three PDFs of [docs/specification](../specification). Each one is a cover page followed by a Markdown file:
 
 | PDF | Content | Cover page |
 | --- | --- | --- |
 | `CMTATStellarOverviewV<version>.pdf` | [README.md](../../README.md) at the root | `coverpage_overview_CMTA` |
 | `CMTATStellarSpecificationV<version>.pdf` | [docs/README.md](../README.md) | `coverpage_CMTA` |
+| `CMTATStellarAssessmentV<version>.pdf` | [docs/equivalency-assessment.md](../equivalency-assessment.md), on landscape pages | `coverpage_assessment_CMTA` |
 
 ## Requirements
 
@@ -39,7 +40,7 @@ CHROME=/path/to/chrome ./docs/script/build_specification_pdf.sh v0.1.0
 
 ## New version
 
-1. Open the two `.odg` files of `docs/specification` with LibreOffice, then change the version and the date.
+1. Open the three `.odg` files of `docs/specification` with LibreOffice, then change the version and the date. The cover page of the assessment also shows the version of the assessment itself.
 2. Update the names of the PDFs in [docs/README.md](../README.md).
 3. Run the script with `--covers`, which exports the cover pages first:
 
@@ -47,7 +48,7 @@ CHROME=/path/to/chrome ./docs/script/build_specification_pdf.sh v0.1.0
    ./docs/script/build_specification_pdf.sh --covers v0.2.0
    ```
 
-4. Look through the pages of both PDFs before you commit them.
+4. Look through the pages of the PDFs before you commit them.
 
 ## Files
 
@@ -55,9 +56,9 @@ CHROME=/path/to/chrome ./docs/script/build_specification_pdf.sh v0.1.0
 
 | File | Role |
 | --- | --- |
-| `build_specification_pdf.sh` | The script to run. The list of PDFs is at the top of the file |
-| `convert_links_for_pdf.sh` | Makes the links of `docs/README.md` absolute, in a copy named `README_UPDATE.md` |
+| `build_specification_pdf.sh` | The script to run. The list of PDFs, with the page orientation of each one, is at the top of the file |
+| `convert_links_for_pdf.sh` | Makes the links of a Markdown file absolute, in a copy named `README_UPDATE.md` |
 | `convert_links_for_pdf_root.sh` | Does the same for the root `README.md`, when run on its own |
-| `pdf/render.mjs` | Turns the copy into a PDF, and checks its tables, diagrams, images and internal links |
+| `pdf/render.mjs` | Turns the copy into a PDF, and checks its tables, diagrams, images and internal links. Prints a warning when a table is wider than the page |
 
 The PDFs use the fonts installed on your computer, so the number of pages can differ slightly from one computer to another.
